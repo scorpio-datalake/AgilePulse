@@ -6,6 +6,8 @@ Stories are not written yet. Each epic has its own file under `epics/`. Those fi
 
 A reader overview, with the process steps and what a shop can skip, is in [docs/scaled-engine-overview.pdf](docs/scaled-engine-overview.pdf).
 
+A comparison of UI kits against the current hand-written stylesheet is in [ui-options.md](ui-options.md). It does not change the pages.
+
 ## What people are actually doing
 
 Public write-ups of multi-team delivery and of agent-built software converge on a few habits. AgilePulse keeps those habits and leaves the ceremony light enough to test on a laptop.

@@ -2,6 +2,7 @@
 name = "scaled-engine"
 version = "0.1.0"
 description = "AgilePulse: The AI-powered Scaled Agile framework for PI planning, value streams, and cross-company team alignment."
+license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
