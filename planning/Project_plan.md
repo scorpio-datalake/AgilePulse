@@ -202,6 +202,13 @@ A shop's own Cursor, Claude, or other tool can submit meeting notes and document
 - File: [epics/19-bring-your-own-tool.md](epics/19-bring-your-own-tool.md)
 - Depends on: 04, 08, 10, 16
 
+### 13.1 — Work item page
+
+The story page and the feature Path tab become a work item: writing on the left, stage and estimate in a rail, one acting person, acceptance shown once. Stories are written. This is not the planning-assistant epic. Build it when that page is the next change. It does not wait on epic 13.
+
+- File: [epics/13.1-work-item.md](epics/13.1-work-item.md)
+- Depends on: 03, 04, 05, 08, 10
+
 ## Future epics
 
 These files exist so the scope stays visible. Do not pull their stories into the first build.

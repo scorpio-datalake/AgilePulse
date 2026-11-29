@@ -2,6 +2,8 @@
 
 Status: done
 
+The work-item page is [epic 13.1](13.1-work-item.md). It is a separate file.
+
 ## Outcome
 
 Optional helpers draft planning inputs a person can accept or ignore. Accepted drafts are normal records. The evidence log from epic 10 shows an agent as the actor.
