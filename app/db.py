@@ -49,6 +49,7 @@ from app.models import (
     SchemaMigration,
     StageChange,
     Story,
+    WorkUpdate,
     SyncNote,
     Team,
     User,
@@ -89,6 +90,7 @@ from app.rows import (
     RoleListRow,
     SizingTeamRow,
     StageChangeRow,
+    WorkUpdateRow,
     StageStampRow,
     StreamChoice,
     StreamFeature,
@@ -106,7 +108,7 @@ ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = "admin"
 ADMIN_DISPLAY_NAME = "Admin"
 ORG_NAME = "Local"
-SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
 
 PolicyRow = row_model(Policy, "PolicyRow")
 GuardrailRow = row_model(Guardrail, "GuardrailRow")
@@ -1232,6 +1234,53 @@ def list_stage_changes(session: Session, target_kind: str, target_id: int) -> li
     return dump_maps(rows, StageChangeRow)
 
 
+def list_work_updates(session: Session, target_kind: str, target_id: int) -> list[dict]:
+    rows = session.execute(
+        select(
+            WorkUpdate.body,
+            WorkUpdate.created_at,
+            Person.name.label("person_name"),
+        )
+        .join(Person, Person.id == WorkUpdate.person_id)
+        .where(WorkUpdate.target_kind == target_kind, WorkUpdate.target_id == target_id)
+        .order_by(WorkUpdate.id)
+    ).mappings()
+    return dump_maps(rows, WorkUpdateRow)
+
+
+def add_work_update(
+    session: Session,
+    organization_id: int,
+    target_kind: str,
+    target_id: int,
+    person_id: int,
+    body: str,
+    created_at: str,
+) -> bool:
+    if get_person(session, organization_id, person_id) is None:
+        return False
+    if target_kind == "feature":
+        exists = get_feature(session, organization_id, target_id) is not None
+    elif target_kind == "story":
+        exists = get_story(session, organization_id, target_id) is not None
+    else:
+        exists = False
+    if not exists:
+        return False
+    _save(
+        session,
+        WorkUpdate(
+            organization_id=organization_id,
+            target_kind=target_kind,
+            target_id=target_id,
+            person_id=person_id,
+            body=body,
+            created_at=created_at,
+        ),
+    )
+    return True
+
+
 def latest_builder_id(session: Session, target_kind: str, target_id: int) -> int | None:
     person_id = session.scalar(
         select(StageChange.person_id)
@@ -1298,12 +1347,29 @@ def approve_definition(
     definition: str,
 ) -> bool:
     model = _work(target_kind)
-    return _changed(
-        session,
+    result = session.execute(
         update(model)
         .where(model.id == target_id, model.organization_id == organization_id)
-        .values(approved_by_person_id=person_id, approved_definition=definition),
+        .values(approved_by_person_id=person_id, approved_definition=definition)
     )
+    if result.rowcount != 1:
+        session.rollback()
+        return False
+    person = session.get(Person, person_id)
+    _write_evidence(
+        session,
+        organization_id=organization_id,
+        target_kind=target_kind,
+        target_id=target_id,
+        action="approval",
+        actor_kind="person",
+        actor_name="" if person is None else person.name,
+        happened_at=datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        before_text="",
+        after_text="approved",
+    )
+    session.commit()
+    return True
 
 
 def clear_approval(session: Session, organization_id: int, target_kind: str, target_id: int) -> None:

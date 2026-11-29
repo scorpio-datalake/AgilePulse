@@ -82,7 +82,7 @@ def _ship_feature(client: TestClient, feature_id: str, builder: str, checker: st
         assert f'class="stage">{stage}' in moved.text or stage == "Define"
     client.post(
         f"/features/{feature_id}/done-list",
-        data={"integrated": "1", "acceptance": "1", "dependency": "1", "rollback": "1"},
+        data={"integrated": "1", "acceptance": "1", "dependency": "1", "rollback": "1", "person_id": builder},
         follow_redirects=True,
     )
     checked = client.post(
@@ -354,7 +354,7 @@ def _ship_story(client: TestClient, story_id: str, builder: str, checker: str) -
     assert 'class="stage">Build' in built.text, built.text
     client.post(
         f"/stories/{story_id}/done-list",
-        data={"integrated": "1", "acceptance": "1", "dependency": "1"},
+        data={"integrated": "1", "acceptance": "1", "dependency": "1", "person_id": builder},
         follow_redirects=True,
     )
     checked = client.post(

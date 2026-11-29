@@ -11,11 +11,14 @@ from app.navigation import feature_breadcrumb, shell, story_breadcrumb
 from app.schemas import (
     AgentActionForm,
     CriterionForm,
+    FeatureDetailsForm,
     PathFlagsForm,
     PersonActionForm,
     PolicyApprovalForm,
     ProductionFlagForm,
     StageForm,
+    StoryDetailsForm,
+    WorkUpdateForm,
 )
 from app.store import Database, get_store
 
@@ -33,6 +36,9 @@ POLICY_BLOCKED = "That move is blocked until a person approves it."
 CRITERIA_REFUSED = "Those acceptance criteria were refused."
 AGENT_REFUSED = "That agent action was refused."
 APPROVAL_REFUSED = "That approval was refused."
+ACTING_REQUIRED = "Choose who you are acting as."
+UPDATE_REFUSED = "An update needs text."
+DETAILS_REFUSED = "Those details were refused."
 DONE_LABELS = (
     ("integrated", "Integrated with the product"),
     ("acceptance", "Acceptance criteria met"),
@@ -45,6 +51,44 @@ DONE_LABELS = (
 
 def now_stamp() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def work_redirect(kind: str, record_id: int) -> RedirectResponse:
+    if kind == "feature":
+        return RedirectResponse(f"/features/{record_id}?tab=path", status_code=303)
+    return RedirectResponse(f"/stories/{record_id}", status_code=303)
+
+
+def build_activity(changes: list[dict], updates: list[dict]) -> list[dict]:
+    events = [
+        {
+            "at": change["changed_at"],
+            "rank": 0,
+            "kind": "stage",
+            "line": (
+                f"{change['person_name']} from {change['from_stage']} "
+                f"to {change['to_stage']} at {change['changed_at']}"
+            ),
+        }
+        for change in changes
+    ]
+    events.extend(
+        {
+            "at": update["created_at"],
+            "rank": 1,
+            "kind": "update",
+            "line": f"{update['body']} {update['person_name']} at {update['created_at']}",
+        }
+        for update in updates
+    )
+    events.sort(key=lambda event: (event["at"], event["rank"]), reverse=True)
+    return events
+
+
+def _safe_return(value: str) -> str:
+    if value.startswith("/") and not value.startswith("//") and "\\" not in value:
+        return value
+    return "/"
 
 
 def definition_key(name: str, kind: str) -> str:
@@ -227,6 +271,8 @@ def register_stages(
             if response is not None:
                 return response
             signed_in, item = found
+            if not str(person_id).strip():
+                return page(kind)(request, store, signed_in, record_id, ACTING_REQUIRED, 422)
             try:
                 form = StageForm(stage=stage, person_id=int(person_id))
             except (ValidationError, ValueError):
@@ -236,7 +282,7 @@ def register_stages(
             )
             if message is not None:
                 return page(kind)(request, store, signed_in, record_id, message, 422)
-            return RedirectResponse(f"/{prefix}/{record_id}", status_code=303)
+            return work_redirect(kind, record_id)
 
         @app.post(f"/{prefix}/{{record_id}}/approval")
         def post_approval(
@@ -249,6 +295,8 @@ def register_stages(
             if response is not None:
                 return response
             signed_in, item = found
+            if not str(person_id).strip():
+                return page(kind)(request, store, signed_in, record_id, ACTING_REQUIRED, 422)
             try:
                 form = PersonActionForm(person_id=int(person_id))
             except (ValidationError, ValueError):
@@ -262,7 +310,7 @@ def register_stages(
                 form.person_id,
                 definition_key(item["name"], item["kind"]),
             )
-            return RedirectResponse(f"/{prefix}/{record_id}", status_code=303)
+            return work_redirect(kind, record_id)
 
         @app.post(f"/{prefix}/{{record_id}}/ship")
         def post_ship(
@@ -275,6 +323,8 @@ def register_stages(
             if response is not None:
                 return response
             signed_in, item = found
+            if not str(person_id).strip():
+                return page(kind)(request, store, signed_in, record_id, ACTING_REQUIRED, 422)
             try:
                 form = PersonActionForm(person_id=int(person_id))
             except (ValidationError, ValueError):
@@ -290,7 +340,7 @@ def register_stages(
             )
             if message is not None:
                 return page(kind)(request, store, signed_in, record_id, message, 422)
-            return RedirectResponse(f"/{prefix}/{record_id}", status_code=303)
+            return work_redirect(kind, record_id)
 
         @app.post(f"/{prefix}/{{record_id}}/done-list")
         def post_done(
@@ -303,11 +353,20 @@ def register_stages(
             rollback: Annotated[str, Form()] = "",
             architecture: Annotated[str, Form()] = "",
             pii: Annotated[str, Form()] = "",
+            person_id: Annotated[str, Form()] = "",
         ):
             found, response = guard(request, store, record_id, kind)
             if response is not None:
                 return response
             signed_in, _item = found
+            if not str(person_id).strip():
+                return page(kind)(request, store, signed_in, record_id, ACTING_REQUIRED, 422)
+            try:
+                actor = PersonActionForm(person_id=int(person_id))
+            except (ValidationError, ValueError):
+                return page(kind)(request, store, signed_in, record_id, PERSON_REFUSED, 422)
+            if store.get_person(signed_in["organization_id"], actor.person_id) is None:
+                return page(kind)(request, store, signed_in, record_id, PERSON_REFUSED, 422)
             marked = {
                 key
                 for key, value in {
@@ -321,7 +380,7 @@ def register_stages(
                 if value == "1"
             }
             store.save_done_checks(signed_in["organization_id"], kind, record_id, marked)
-            return RedirectResponse(f"/{prefix}/{record_id}", status_code=303)
+            return work_redirect(kind, record_id)
 
         post_stage.__name__ = f"post_{kind}_stage"
         post_approval.__name__ = f"post_{kind}_approval"
@@ -360,7 +419,7 @@ def register_stages(
             form.architecture_applies,
             form.pii_applies,
         )
-        return RedirectResponse(f"/features/{feature_id}", status_code=303)
+        return work_redirect("feature", feature_id)
 
     @app.post("/stories/{story_id}/production")
     def post_story_production(
@@ -378,7 +437,7 @@ def register_stages(
         except (ValidationError, ValueError):
             return story_page(request, store, signed_in, story_id, STAGE_REFUSED, 422)
         store.set_story_production(signed_in["organization_id"], story_id, form.changes_production)
-        return RedirectResponse(f"/stories/{story_id}", status_code=303)
+        return work_redirect("story", story_id)
 
     def evidence_page(request, store, signed_in, kind, record_id):
         item = load(store, signed_in["organization_id"], kind, record_id)
@@ -452,6 +511,8 @@ def register_stages(
             if response is not None:
                 return response
             signed_in, _item = found
+            if not str(person_id).strip():
+                return page(kind)(request, store, signed_in, record_id, ACTING_REQUIRED, 422)
             try:
                 form = PolicyApprovalForm(policy_id=int(policy_id), person_id=int(person_id))
             except (ValidationError, ValueError):
@@ -465,7 +526,7 @@ def register_stages(
                 now_stamp(),
             ):
                 return page(kind)(request, store, signed_in, record_id, APPROVAL_REFUSED, 422)
-            return RedirectResponse(f"/{prefix}/{record_id}", status_code=303)
+            return work_redirect(kind, record_id)
 
         @app.post(f"/{prefix}/{{record_id}}/criteria")
         def post_criteria(
@@ -500,7 +561,7 @@ def register_stages(
                 form.latency_target,
             ):
                 raise HTTPException(status_code=404)
-            return RedirectResponse(f"/{prefix}/{record_id}", status_code=303)
+            return work_redirect(kind, record_id)
 
         @app.post(f"/{prefix}/{{record_id}}/agent-action")
         def post_agent(
@@ -538,12 +599,148 @@ def register_stages(
             )
             return RedirectResponse(f"/{prefix}/{record_id}/evidence", status_code=303)
 
+        @app.post(f"/{prefix}/{{record_id}}/updates")
+        def post_update(
+            request: Request,
+            store: Annotated[Database, Depends(get_store)],
+            record_id: int,
+            body: Annotated[str, Form()] = "",
+            person_id: Annotated[str, Form()] = "",
+        ):
+            found, response = guard(request, store, record_id, kind)
+            if response is not None:
+                return response
+            signed_in, _item = found
+            try:
+                form = WorkUpdateForm(body=body, person_id=int(person_id) if str(person_id).strip() else 0)
+            except (ValidationError, ValueError):
+                message = UPDATE_REFUSED if not body.strip() else ACTING_REQUIRED
+                return page(kind)(request, store, signed_in, record_id, message, 422)
+            if not store.add_work_update(
+                signed_in["organization_id"],
+                kind,
+                record_id,
+                form.person_id,
+                form.body,
+                now_stamp(),
+            ):
+                return page(kind)(request, store, signed_in, record_id, PERSON_REFUSED, 422)
+            return work_redirect(kind, record_id)
+
         post_policy_approval.__name__ = f"post_{kind}_policy_approval"
         post_criteria.__name__ = f"post_{kind}_criteria"
         post_agent.__name__ = f"post_{kind}_agent"
+        post_update.__name__ = f"post_{kind}_update"
 
     add_item_routes("feature")
     add_item_routes("story")
+
+    @app.post("/acting-as")
+    def post_acting_as(
+        request: Request,
+        store: Annotated[Database, Depends(get_store)],
+        person_id: Annotated[str, Form()] = "",
+        return_to: Annotated[str, Form()] = "",
+    ):
+        signed_in = signed_in_user(request, store)
+        if signed_in is None:
+            return sign_in()
+        target = _safe_return(return_to)
+        if not str(person_id).strip():
+            request.session.pop("acting_person_id", None)
+            return RedirectResponse(target, status_code=303)
+        try:
+            form = PersonActionForm(person_id=int(person_id))
+        except (ValidationError, ValueError):
+            return _acting_page(request, store, signed_in, target, PERSON_REFUSED)
+        if store.get_person(signed_in["organization_id"], form.person_id) is None:
+            return _acting_page(request, store, signed_in, target, PERSON_REFUSED)
+        request.session["acting_person_id"] = form.person_id
+        return RedirectResponse(target, status_code=303)
+
+    def _acting_page(request, store, signed_in, target, message):
+        path = target.split("?", 1)[0].strip("/")
+        parts = path.split("/")
+        if len(parts) == 2 and parts[1].isdigit():
+            record_id = int(parts[1])
+            if parts[0] == "stories":
+                return story_page(request, store, signed_in, record_id, message, 422)
+            if parts[0] == "features":
+                return feature_page(request, store, signed_in, record_id, message, 422, tab="path")
+        return RedirectResponse("/", status_code=303)
+
+    @app.post("/stories/{story_id}/details")
+    def post_story_details(
+        request: Request,
+        store: Annotated[Database, Depends(get_store)],
+        story_id: int,
+        kind: Annotated[str, Form()] = "",
+        changes_production: Annotated[str, Form()] = "",
+    ):
+        found, response = guard(request, store, story_id, "story")
+        if response is not None:
+            return response
+        signed_in, item = found
+        try:
+            form = StoryDetailsForm(kind=kind, changes_production=int(changes_production or "0"))
+        except (ValidationError, ValueError):
+            return story_page(request, store, signed_in, story_id, DETAILS_REFUSED, 422)
+        if not store.update_story(
+            signed_in["organization_id"],
+            story_id,
+            item["name"],
+            form.kind,
+            item["description"],
+            item["developer_notes"],
+            item["test_cases"],
+            item["measure_name"],
+            item["threshold"],
+            item["dataset_label"],
+            item["latency_target"],
+        ):
+            raise HTTPException(status_code=404)
+        store.set_story_production(signed_in["organization_id"], story_id, form.changes_production)
+        editor = store.person_by_user_id(signed_in["id"])
+        if editor is not None:
+            after_definition_edit(store, signed_in["organization_id"], "story", story_id, editor["id"])
+        return work_redirect("story", story_id)
+
+    @app.post("/features/{feature_id}/details")
+    def post_feature_details(
+        request: Request,
+        store: Annotated[Database, Depends(get_store)],
+        feature_id: int,
+        kind: Annotated[str, Form()] = "",
+        changes_production: Annotated[str, Form()] = "",
+        architecture_applies: Annotated[str, Form()] = "",
+        pii_applies: Annotated[str, Form()] = "",
+    ):
+        found, response = guard(request, store, feature_id, "feature")
+        if response is not None:
+            return response
+        signed_in, item = found
+        try:
+            form = FeatureDetailsForm(
+                kind=kind,
+                changes_production=int(changes_production or "0"),
+                architecture_applies=int(architecture_applies or "0"),
+                pii_applies=int(pii_applies or "0"),
+            )
+        except (ValidationError, ValueError):
+            return feature_page(request, store, signed_in, feature_id, DETAILS_REFUSED, 422, tab="path")
+        if not store.update_feature(signed_in["organization_id"], feature_id, item["name"], form.kind):
+            raise HTTPException(status_code=404)
+        store.set_feature_path_flags(
+            signed_in["organization_id"],
+            feature_id,
+            form.changes_production,
+            form.architecture_applies,
+            form.pii_applies,
+        )
+        editor = store.person_by_user_id(signed_in["id"])
+        if editor is not None:
+            after_definition_edit(store, signed_in["organization_id"], "feature", feature_id, editor["id"])
+        return work_redirect("feature", feature_id)
 
 
 def _stream_id(store: Database, organization_id: int, kind: str, item: dict) -> int | None:
@@ -560,8 +757,10 @@ def _stream_id(store: Database, organization_id: int, kind: str, item: dict) -> 
 
 
 def stage_context(store: Database, kind: str, item: dict) -> dict:
+    changes = store.list_stage_changes(kind, item["id"])
     return {
-        "history": store.list_stage_changes(kind, item["id"]),
+        "history": changes,
+        "activity": build_activity(changes, store.list_work_updates(kind, item["id"])),
         "done_items": done_items(store, kind, item),
         "people": store.list_people(item["organization_id"]),
         "stages": STAGES,

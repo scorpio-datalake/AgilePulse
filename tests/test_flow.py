@@ -120,13 +120,13 @@ def _stage(client: TestClient, feature_id: str, stage: str, person_id: str, ok: 
     return response
 
 
-def _done(client: TestClient, feature_id: str, keys: list[str]):
+def _done(client: TestClient, feature_id: str, keys: list[str], person_id: str):
     response = client.post(
         f"/features/{feature_id}/done-list",
-        data={key: "1" for key in keys},
+        data={key: "1" for key in keys} | {"person_id": person_id},
         follow_redirects=True,
     )
-    assert response.status_code == 200
+    assert response.status_code == 200, response.text
 
 
 def test_delivery_path(tmp_path: Path):
@@ -165,10 +165,10 @@ def test_delivery_path(tmp_path: Path):
         assert "The person who built this cannot complete Check." in same.text
         waiting = _stage(client, feature_id, "Check", tester_id, False)
         assert "Check is waiting on the done list." in waiting.text
-        _done(client, feature_id, ["integrated", "acceptance", "dependency"])
+        _done(client, feature_id, ["integrated", "acceptance", "dependency"], dev_id)
         still = _stage(client, feature_id, "Check", tester_id, False)
         assert "Check is waiting on the done list." in still.text
-        _done(client, feature_id, ["integrated", "acceptance", "dependency", "rollback"])
+        _done(client, feature_id, ["integrated", "acceptance", "dependency", "rollback"], dev_id)
         _stage(client, feature_id, "Check", tester_id, True)
         client.post(
             f"/features/{feature_id}/path-flags",
@@ -198,7 +198,7 @@ def test_delivery_path(tmp_path: Path):
             follow_redirects=True,
         )
         _stage(client, experiment_id, "Build", dev_id, True)
-        _done(client, experiment_id, ["integrated", "acceptance", "dependency"])
+        _done(client, experiment_id, ["integrated", "acceptance", "dependency"], dev_id)
         _stage(client, experiment_id, "Check", tester_id, True)
         stayed = client.post(
             f"/features/{experiment_id}/stage",

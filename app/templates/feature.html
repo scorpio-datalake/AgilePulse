@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% block toolbar %}
+  {% include "acting_as.html" %}
+{% endblock %}
 {% block body %}
   <div x-data="{ tab: '{{ tab }}' }">
     <header class="record-header">
       <p class="record-type">Feature</p>
       {% include "breadcrumb.html" %}
       <h1>{{ feature.name }}</h1>
-      <p>{{ feature.kind_label }}</p>
       <nav class="view-tabs" aria-label="Feature views">
         <button type="button" @click="tab = 'stories'" :aria-current="tab === 'stories' ? 'page' : false">Stories</button>
         <button type="button" @click="tab = 'feature'" :aria-current="tab === 'feature' ? 'page' : false">Feature</button>
@@ -67,22 +69,10 @@
         {% if stories %}
           <ul class="story-list">
             {% for story in stories %}
-              <li>
+              <li class="story-row">
                 <a href="/stories/{{ story.id }}">{{ story.name }}</a>
-                <span>{{ story.kind_label }}</span>
-                {% if story.estimate_value is not none %}
-                  <span>{{ story.estimate_value }}</span>
-                {% endif %}
-                <form method="post" action="/stories/{{ story.id }}/feature">
-                  <label>Feature
-                    <select name="feature_id">
-                      {% for choice in feature_choices %}
-                        <option value="{{ choice.id }}"{% if choice.id == feature.id %} selected{% endif %}>{{ choice.name }}</option>
-                      {% endfor %}
-                    </select>
-                  </label>
-                  <button type="submit">Assign feature</button>
-                </form>
+                <span>{{ story.stage }}</span>
+                <span>{% if story.estimate_label %}{{ story.estimate_label }}{% elif story.estimate_value is not none %}{{ story.estimate_value }}{% endif %}</span>
               </li>
             {% endfor %}
           </ul>
@@ -96,13 +86,7 @@
         <h2>This feature</h2>
         <form method="post" action="/features/{{ feature.id }}">
           <label>Name <input name="name" value="{{ feature.name }}"></label>
-          <label>Kind
-            <select name="kind">
-              {% for value, label in [("feature", "Feature"), ("platform", "Platform"), ("prototype", "Prototype"), ("experiment", "Experiment")] %}
-                <option value="{{ value }}"{% if feature.kind == value %} selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-          </label>
+          <input type="hidden" name="kind" value="{{ feature.kind }}">
           <button type="submit">Save feature</button>
         </form>
       </section>

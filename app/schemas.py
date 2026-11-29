@@ -188,6 +188,25 @@ class StageForm(BaseModel):
     person_id: int = Field(ge=1)
 
 
+class WorkUpdateForm(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    body: str = Field(min_length=1, max_length=2000)
+    person_id: int = Field(ge=1)
+
+
+class StoryDetailsForm(BaseModel):
+    kind: WorkKind
+    changes_production: int = Field(ge=0, le=1)
+
+
+class FeatureDetailsForm(BaseModel):
+    kind: WorkKind
+    changes_production: int = Field(ge=0, le=1)
+    architecture_applies: int = Field(ge=0, le=1)
+    pii_applies: int = Field(ge=0, le=1)
+
+
 class PersonActionForm(BaseModel):
     person_id: int = Field(ge=1)
 

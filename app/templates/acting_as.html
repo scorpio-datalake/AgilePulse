@@ -1,0 +1,11 @@
+<form class="acting-as" method="post" action="/acting-as">
+  <input type="hidden" name="return_to" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+  <label>Acting as
+    <select name="person_id" onchange="this.form.submit()">
+      <option value="">Choose a person</option>
+      {% for person in people %}
+        <option value="{{ person.id }}"{% if acting_person_id == person.id %} selected{% endif %}>{{ person.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</form>

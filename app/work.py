@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
@@ -43,6 +43,18 @@ KIND_REFUSED = "That kind was refused."
 PRIORITY_REFUSED = "Those priority numbers were refused."
 ESTIMATE_REFUSED = "That estimate was refused."
 SIZING_REFUSED = "That sizing method was refused."
+
+def _acting_person_id(request: Request) -> int | None:
+    person_id = request.session.get("acting_person_id")
+    if isinstance(person_id, int):
+        return person_id
+    return None
+
+
+def _selected_team(teams: list[dict], stored_team_id, preview_team_id):
+    chosen = preview_team_id if preview_team_id is not None else stored_team_id
+    return next((team for team in teams if team["id"] == chosen), None)
+
 
 KIND_LABELS = {
     "feature": "Feature",
@@ -187,6 +199,12 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         path = stage_context(store, "feature", feature)
         if tab not in {"stories", "feature", "path"}:
             tab = "path" if error else "stories"
+        initiative = store.get_initiative(organization_id, feature["initiative_id"])
+        parent_link = (
+            None
+            if initiative is None
+            else {"name": initiative["name"], "href": f"/initiatives/{initiative['id']}"}
+        )
         return render(
             request,
             "feature.html",
@@ -204,11 +222,15 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
             people=path["people"],
             stages=path["stages"],
             blocks=path["blocks"],
+            activity=path["activity"],
             tab=tab,
             error=error,
+            parent_link=parent_link,
+            acting_person_id=_acting_person_id(request),
+            selected_team=None,
         )
 
-    def story_page(request, store, signed_in, story_id: int, error, status_code=200):
+    def story_page(request, store, signed_in, story_id: int, error, status_code=200, preview_team_id=None):
         organization_id = signed_in["organization_id"]
         story = store.get_story(organization_id, story_id)
         if story is None:
@@ -222,6 +244,15 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         teams = store.list_teams_for_sizing(organization_id)
         if scope is not None:
             teams = [team for team in teams if team["id"] in scope["team"]]
+        parent_feature = store.get_feature(organization_id, story["feature_id"])
+        parent_link = (
+            None
+            if parent_feature is None
+            else {"name": parent_feature["name"], "href": f"/features/{parent_feature['id']}"}
+        )
+        feature_choices = (
+            [] if parent_feature is None else store.list_features(parent_feature["initiative_id"])
+        )
         return render(
             request,
             "story.html",
@@ -232,13 +263,18 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
             story_breadcrumb(store, organization_id, story),
             status_code,
             story=story,
-            teams=teams,
             history=path["history"],
             done_items=path["done_items"],
             people=path["people"],
             stages=path["stages"],
             blocks=path["blocks"],
+            activity=path["activity"],
             error=error,
+            parent_link=parent_link,
+            feature_choices=feature_choices,
+            teams=teams,
+            selected_team=_selected_team(teams, story.get("team_id"), preview_team_id),
+            acting_person_id=_acting_person_id(request),
         )
 
     def stream_error(request, store, signed_in, value_stream_id: int, message: str):
@@ -446,11 +482,12 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         request: Request,
         store: Annotated[Database, Depends(get_store)],
         feature_id: int,
+        tab: Annotated[str, Query()] = "",
     ):
         signed_in = signed_in_user(request, store)
         if signed_in is None:
             return sign_in()
-        return feature_page(request, store, signed_in, feature_id, None)
+        return feature_page(request, store, signed_in, feature_id, None, tab=tab or None)
 
     @app.post("/features/{feature_id}")
     def post_feature_name(
@@ -606,11 +643,13 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         request: Request,
         store: Annotated[Database, Depends(get_store)],
         story_id: int,
+        team_id: Annotated[str, Query()] = "",
     ):
         signed_in = signed_in_user(request, store)
         if signed_in is None:
             return sign_in()
-        return story_page(request, store, signed_in, story_id, None)
+        preview = int(team_id) if team_id.isdigit() else None
+        return story_page(request, store, signed_in, story_id, None, preview_team_id=preview)
 
     @app.post("/stories/{story_id}")
     def post_story_name(

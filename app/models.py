@@ -292,6 +292,21 @@ class StageChange(Base):
     changed_at: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class WorkUpdate(Base):
+    __tablename__ = "work_updates"
+    __table_args__ = (
+        CheckConstraint("target_kind IN ('feature', 'story')", name="work_updates_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    target_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    target_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False)
+
+
 class DoneCheck(Base):
     __tablename__ = "done_checks"
     __table_args__ = (

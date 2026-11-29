@@ -103,7 +103,7 @@ def test_governance_and_evidence(tmp_path: Path):
         )
         client.post(
             f"/features/{feature_id}/done-list",
-            data={"integrated": "1", "acceptance": "1", "dependency": "1", "rollback": "1"},
+            data={"integrated": "1", "acceptance": "1", "dependency": "1", "rollback": "1", "person_id": dev_id},
             follow_redirects=True,
         )
         checked = client.post(
@@ -157,6 +157,11 @@ def test_governance_and_evidence(tmp_path: Path):
             },
             follow_redirects=True,
         )
-        assert 'class="criterion">accuracy 0.9 held-out 200ms<' in saved.text
+        assert 'name="measure_name" value="accuracy"' in saved.text
+        assert 'name="threshold" value="0.9"' in saved.text
+        assert 'name="dataset_label" value="held-out"' in saved.text
+        assert 'name="latency_target" value="200ms"' in saved.text
+        assert saved.text.count("accuracy") == 1
         reloaded = client.get(f"/features/{feature_id}")
-        assert 'class="criterion">accuracy 0.9 held-out 200ms<' in reloaded.text
+        assert 'name="measure_name" value="accuracy"' in reloaded.text
+        assert reloaded.text.count("accuracy") == 1

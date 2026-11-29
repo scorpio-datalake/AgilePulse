@@ -334,7 +334,7 @@ def test_work_model_links_and_estimates(tmp_path: Path):
             data={"team_id": team_id, "label": "M", "points": "5"},
             follow_redirects=True,
         )
-        assert "Estimate: 5" in pointed.text
+        assert 'name="points" value="5"' in pointed.text
         assert "M is" not in pointed.text
 
         still = client.get(f"/stories/{story_id}")

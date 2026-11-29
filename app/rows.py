@@ -113,6 +113,14 @@ class StageChangeRow(BaseModel):
     person_name: str
 
 
+class WorkUpdateRow(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    body: str
+    created_at: str
+    person_name: str
+
+
 class BoardItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

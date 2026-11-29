@@ -10,7 +10,7 @@
 - [x] **E10 Governance and evidence**
 - [x] **E11 Portfolio investment**
 - [x] **E13 Planning assistants**
-- [ ] **E13.1 Work item page**
+- [x] **E13.1 Work item page**
 - [ ] **E14 Database adapters**
 - [ ] **E15 Auth extension**
 - [ ] **E16 Optional coordination**

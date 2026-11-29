@@ -891,14 +891,139 @@ html[data-theme="dark"] .story-card {
   }
 }
 
-.criterion {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.work-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--space-300);
+  align-items: start;
+}
+
+.inline-edit summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.inline-edit summary::-webkit-details-marker {
+  display: none;
+}
+
+.inline-edit[open] summary {
+  display: none;
+}
+
+.work-main h1,
+.read-block {
+  cursor: pointer;
+}
+
+.read-block {
+  white-space: pre-wrap;
+}
+
+.work-rail {
+  padding: var(--space-200);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--surface-sunken);
+}
+
+.work-rail form,
+.acting-as {
+  margin-top: var(--space-200);
+}
+
+.acting-as {
+  flex-direction: row;
+  align-items: center;
+  margin-top: 0;
+}
+
+.acting-as label {
+  width: 16rem;
+}
+
+.work-main label.check-row {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  gap: var(--space-100);
+}
+
+.work-main label.check-row input {
+  width: auto;
+  height: auto;
+}
+
+.criteria {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--space-100) var(--space-150);
+  margin: 0;
+}
+
+.criteria dt {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.criteria dd {
+  margin: 0;
+}
+
+.fold {
+  margin-top: var(--space-200);
+}
+
+.stage {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 600;
+}
+
+.stage[data-stage="Discover"] { background: #6b778c; }
+.stage[data-stage="Define"] { background: #1d7afc; }
+.stage[data-stage="Build"] { background: #22a06b; }
+.stage[data-stage="Check"] { background: #e56910; }
+.stage[data-stage="Ship"] { background: #6554c0; }
+
+.stage-menu summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.stage-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.stage-menu form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-050);
+}
+
+.stage-menu button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+}
+
+.story-row {
+  display: flex;
+  gap: var(--space-200);
+  align-items: baseline;
+}
+
+.rail-parent {
+  margin-top: var(--space-200);
+  font-weight: 600;
+}
+
+@media (max-width: 48rem) {
+  .work-item {
+    grid-template-columns: 1fr;
+  }
 }

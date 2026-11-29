@@ -204,7 +204,7 @@ A shop's own Cursor, Claude, or other tool can submit meeting notes and document
 
 ### 13.1 — Work item page
 
-The story page and the feature Path tab become a work item: writing on the left, stage and estimate in a rail, one acting person, acceptance shown once. Stories are written. This is not the planning-assistant epic. Build it when that page is the next change. It does not wait on epic 13.
+The story page and the feature Path tab are a work item: writing on the left, stage and estimate in a rail, one acting person, acceptance shown once. This is not the planning-assistant epic.
 
 - File: [epics/13.1-work-item.md](epics/13.1-work-item.md)
 - Depends on: 03, 04, 05, 08, 10
