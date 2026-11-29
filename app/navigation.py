@@ -1,5 +1,8 @@
 
+from datetime import date
+
 from app.access import access_scope, prune_tree
+from app.measures import velocity_of
 from app.store import Database
 
 
@@ -15,11 +18,43 @@ def shell(
         scope = access_scope(store, user_id)
         if scope is not None:
             tree = prune_tree(tree, scope)
+    cycles, sprints, velocity = _sidebar_work(store, tree)
     return {
         "nav_tree": tree,
+        "nav_cycles": cycles,
+        "nav_sprints": sprints,
+        "nav_velocity": velocity,
         "nav_current": current,
         "nav_current_id": current_id,
     }
+
+
+def _sidebar_work(store: Database, tree: list[dict]) -> tuple[list[dict], list[dict], int | None]:
+    today = date.today().isoformat()
+    cycles = []
+    sprints = []
+    for portfolio in tree:
+        for stream in portfolio["streams"]:
+            for group in stream["groups"]:
+                for cycle in store.list_cycles(group["id"]):
+                    cycles.append(cycle)
+                for team in group["teams"]:
+                    for iteration in store.list_iterations(team["id"]):
+                        velocity = velocity_of(store.list_iteration_board(iteration["id"]))
+                        sprints.append(
+                            {
+                                **iteration,
+                                "past": iteration["ends_on"] < today,
+                                "velocity": velocity,
+                                "team_name": team["name"],
+                            }
+                        )
+    sprints.sort(key=lambda sprint: (sprint["ends_on"], sprint["id"]), reverse=True)
+    finished = [sprint for sprint in sprints if sprint["past"]][:3]
+    if not finished:
+        return cycles, sprints, None
+    score = round(sum(sprint["velocity"] for sprint in finished) / len(finished))
+    return cycles, sprints, score
 
 
 def portfolio_breadcrumb(portfolio: dict) -> list[dict]:

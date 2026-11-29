@@ -164,6 +164,17 @@ select:focus-visible {
   width: auto;
 }
 
+.navbar form {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  margin-top: 0;
+}
+
+button.btn {
+  height: auto;
+}
+
 .page-center .theme-toggle {
   margin-bottom: var(--space-200);
 }
@@ -226,6 +237,18 @@ select:focus-visible {
 
 .sidebar li {
   margin-top: var(--space-050);
+}
+
+.nav-work > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-100);
+}
+
+.nav-work > li > a {
+  width: auto;
+  flex: 1;
 }
 
 .record-header {

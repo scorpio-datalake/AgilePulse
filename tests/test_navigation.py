@@ -310,7 +310,7 @@ def test_shell_header_and_access(tmp_path: Path):
         home = client.get("/")
         assert "Static shell" not in home.text
         assert 'href="/static/app.css"' in home.text
-        assert 'class="primary"' in home.text
+        assert 'class="btn btn-primary"' in home.text
         stylesheet = client.get("/static/app.css").text
         assert "max-width: 36rem" not in stylesheet
         assert 'a[aria-current="page"]' in stylesheet

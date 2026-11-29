@@ -20,6 +20,7 @@ from app.store import SqlStore
 SAMPLE_PASSWORD = "sample"
 SAMPLE_PORTFOLIO = "Supply chain"
 DISCOVERY_CYCLE = "Discovery of the AI models"
+PAST_CYCLE = "Earlier pick weeks"
 WAREHOUSE_GROUP = "Optimization of the warehouse"
 
 
@@ -292,6 +293,7 @@ def add_warehouse_plan(store: SqlStore, organization_id: int, group: dict) -> di
     store.add_milestone(organization_id, warehouse_id, "Picker screen ready", _day(today, 10))
     store.set_wip_limit(organization_id, build["id"], 3)
     store.set_wip_limit(organization_id, model["id"], 3)
+    add_past_sprints(store, organization_id)
     return {
         "build_id": build["id"],
         "model_id": model["id"],
@@ -299,6 +301,74 @@ def add_warehouse_plan(store: SqlStore, organization_id: int, group: dict) -> di
         "sprint_1": sprint_1,
         "sprint_2": sprint_2,
     }
+
+
+def add_past_sprints(store: SqlStore, organization_id: int) -> None:
+    """Three finished Build crew sprints, sized 5, 8, and 3."""
+    if _cycle_named(store, organization_id, PAST_CYCLE):
+        return
+    group = _find_group(store, organization_id, WAREHOUSE_GROUP)
+    if group is None:
+        return
+    teams = {team["name"]: team for team in store.list_teams(group["id"])}
+    build = teams.get("Build crew")
+    if build is None:
+        return
+    feature_id = _feature_named(store, organization_id, "Pick path")
+    if feature_id is None:
+        return
+    people = {person["name"]: person["id"] for person in store.list_people(organization_id)}
+    builder = people.get("Dev Patel") or people.get("dev1") or next(iter(people.values()))
+    checker = people.get("Sam Reed") or people.get("test1") or builder
+    today = date.today()
+    cycle_id = _created(
+        store.create_cycle(
+            organization_id, group["id"], PAST_CYCLE, _day(today, -48), _day(today, -21)
+        )
+    )
+    for name, start, end, points in (
+        ("Bin week", -48, -40, 5),
+        ("Route week", -39, -31, 8),
+        ("Label week", -30, -21, 3),
+    ):
+        iteration_id = _created(
+            store.create_iteration(
+                organization_id,
+                build["id"],
+                cycle_id,
+                name,
+                _day(today, start),
+                _day(today, end),
+            )
+        )
+        story_id = _placed_story(
+            store,
+            organization_id,
+            feature_id,
+            build["id"],
+            f"Finish {name.lower()}",
+            "feature",
+            "Ship",
+            builder,
+            checker,
+            today,
+            None,
+            "Finished picks",
+            "Recorded",
+            "A shift",
+            "End of the sprint",
+        )
+        store.set_story_estimate(organization_id, story_id, build["id"], None, points)
+        store.add_iteration_story(organization_id, iteration_id, story_id)
+
+
+def _feature_named(store: SqlStore, organization_id: int, name: str) -> int | None:
+    for portfolio in store.list_portfolios(organization_id):
+        for stream in store.list_value_streams(portfolio["id"]):
+            for feature in store.features_for_stream(stream["id"]):
+                if feature["name"] == name:
+                    return feature["id"]
+    return None
 
 
 def _feature(store, organization_id, initiative_id, name, kind, stage, builder, checker, today) -> int:

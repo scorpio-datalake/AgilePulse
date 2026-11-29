@@ -157,6 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_organization(app, templates)
     register_work(app, templates)
+    app.add_middleware(NoStoreMiddleware)
     return app
 
 
@@ -224,6 +225,29 @@ def _user_page(
         {"error": error, **shell(store, user["organization_id"], None, user_id=user["id"])},
         status_code=status_code,
     )
+
+
+class NoStoreMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_no_store(message):
+            if message["type"] == "http.response.start":
+                headers = [
+                    (key, value)
+                    for key, value in message.get("headers", [])
+                    if key.lower() != b"cache-control"
+                ]
+                headers.append((b"cache-control", b"no-store"))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_no_store)
 
 
 class AdminSetupMiddleware:

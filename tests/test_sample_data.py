@@ -55,7 +55,11 @@ def test_sample_data_splits_home_by_role(tmp_path: Path):
         _sign_in(client, "dev", SAMPLE_PASSWORD)
         developer = client.get("/")
         assert "2 projects" in developer.text
-        assert "3 sprints" in developer.text
+        assert "6 sprints" in developer.text
+        assert "Velocity score 5" in developer.text
+        assert "Bin week" in developer.text
+        assert "Route week" in developer.text
+        assert "Label week" in developer.text
         assert "Build crew" in developer.text
         assert "Sprint 2" in developer.text
         assert "Picker week" in developer.text

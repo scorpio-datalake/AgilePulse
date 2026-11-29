@@ -55,9 +55,33 @@
           </ul>
         {% endif %}
         <p class="nav-kind">Program</p>
-        <p class="nav-hint">Planning cycles open on a delivery group</p>
+        {% if nav_cycles %}
+          <ul class="nav-work">
+            {% for cycle in nav_cycles %}
+              <li>
+                <a href="/cycles/{{ cycle.id }}">{{ cycle.name }}</a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="nav-hint">Planning cycles open on a delivery group</p>
+        {% endif %}
         <p class="nav-kind">Team</p>
-        <p class="nav-hint">Iterations open on a team</p>
+        {% if nav_sprints %}
+          <ul class="nav-work">
+            {% for sprint in nav_sprints %}
+              <li>
+                <a href="/iterations/{{ sprint.id }}">{{ sprint.name }}</a>
+                {% if sprint.past %}<span class="count">{{ sprint.velocity }}</span>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+          {% if nav_velocity is not none %}
+            <p class="nav-hint">Velocity score {{ nav_velocity }}</p>
+          {% endif %}
+        {% else %}
+          <p class="nav-hint">Iterations open on a team</p>
+        {% endif %}
         <p class="nav-kind">People and admin</p>
         <div class="nav-places">
           <a href="/people"{% if nav_current == "people" %} aria-current="page"{% endif %}>People</a>

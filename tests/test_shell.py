@@ -20,6 +20,7 @@ def test_page_shell_says_the_app_is_up(tmp_path: Path):
     with _client(tmp_path / "app.sqlite") as client:
         response = client.get("/sign-in")
         assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
         assert "AgilePulse is up." in response.text
         assert 'src="/static/htmx.min.js"' in response.text
         assert 'src="/static/alpine.min.js"' in response.text
@@ -29,6 +30,7 @@ def test_page_shell_says_the_app_is_up(tmp_path: Path):
         assert 'href="/static/app.css"' in response.text
         stylesheet = client.get("/static/app.css")
         assert stylesheet.status_code == 200
+        assert stylesheet.headers["cache-control"] == "no-store"
         assert 'a[aria-current="page"]' in stylesheet.text
         tabler_css = client.get("/static/tabler.min.css")
         tabler_js = client.get("/static/tabler.min.js")
