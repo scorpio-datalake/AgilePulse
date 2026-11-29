@@ -1,6 +1,6 @@
 # Epic 13 — Planning assistants
 
-Status: future — stories not written yet
+Status: done
 
 ## Outcome
 

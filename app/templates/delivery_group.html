@@ -172,6 +172,11 @@
             {% endfor %}
           </ul>
         {% endif %}
+        <h2>Evidence reviews</h2>
+        {% for item in review_decisions %}
+          <p class="review-decision">{{ item.choice }} {{ item.statement }}</p>
+        {% endfor %}
+        <p><a href="/delivery-groups/{{ group.id }}/reviews">Evidence reviews</a></p>
         <form method="post" action="/cycles">
           <input type="hidden" name="delivery_group_id" value="{{ group.id }}">
           <label>Name <input name="name"></label>

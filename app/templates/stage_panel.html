@@ -105,19 +105,42 @@
   </form>
 {% endif %}
 <h2>Acceptance criteria</h2>
+<p class="text-secondary">These four lines are the check a person runs. The story is done only when every line is true.</p>
+{% if work.measure_name %}
+  <p>Done when {{ work.measure_name }}. It passes when {{ work.threshold }}. Checked on {{ work.dataset_label }}. {{ work.latency_target }}.</p>
+{% else %}
+  <p class="text-secondary">No acceptance criteria yet.</p>
+{% endif %}
 <form method="post" action="/{{ work_root }}/{{ work.id }}/criteria">
-  <label>Measure <input name="measure_name" value="{{ work.measure_name }}"></label>
-  <label>Threshold <input name="threshold" value="{{ work.threshold }}"></label>
-  <label>Dataset <input name="dataset_label" value="{{ work.dataset_label }}"></label>
-  <label>Latency target <input name="latency_target" value="{{ work.latency_target }}"></label>
-  <button type="submit">Save acceptance criteria</button>
+  <label class="form-label">What we check
+    <input class="form-control" name="measure_name" value="{{ work.measure_name }}" placeholder="The tote shows Closed before the picker leaves the slot">
+  </label>
+  <label class="form-label">It passes when
+    <input class="form-control" name="threshold" value="{{ work.threshold }}" placeholder="Closed is on screen, and the tote will not take another item">
+  </label>
+  <label class="form-label">Checked on
+    <input class="form-control" name="dataset_label" value="{{ work.dataset_label }}" placeholder="One completed pick in a test aisle">
+  </label>
+  <label class="form-label">Time limit
+    <input class="form-control" name="latency_target" value="{{ work.latency_target }}" placeholder="Shown before the picker walks to the next bin">
+  </label>
+  <button class="btn btn-primary" type="submit">Save acceptance criteria</button>
 </form>
 <p class="criterion">{{ work.measure_name }} {{ work.threshold }} {{ work.dataset_label }} {{ work.latency_target }}</p>
-<h2>Agent action</h2>
+<h2>Agent note</h2>
+<p class="text-secondary">This is not a scaled-agile role, and it does not run an agent. Use it only to write down that a software agent changed this story. The note appears on the evidence page next to changes a person made.</p>
 <form method="post" action="/{{ work_root }}/{{ work.id }}/agent-action">
-  <label>Action <input name="action"></label>
-  <label>Agent name <input name="actor_name"></label>
-  <label>Before <input name="before_text"></label>
-  <label>After <input name="after_text"></label>
-  <button type="submit">Record agent action</button>
+  <label class="form-label">What the agent did
+    <input class="form-control" name="action" placeholder="Moved the story to Check">
+  </label>
+  <label class="form-label">Agent name
+    <input class="form-control" name="actor_name" placeholder="picker-agent">
+  </label>
+  <label class="form-label">Before the change
+    <input class="form-control" name="before_text" placeholder="Discover">
+  </label>
+  <label class="form-label">After the change
+    <input class="form-control" name="after_text" placeholder="Check">
+  </label>
+  <button class="btn btn-outline-secondary" type="submit">Save agent note</button>
 </form>

@@ -213,6 +213,7 @@ def register_organization(app: FastAPI, templates: Jinja2Templates) -> None:
             story_board=_stage_board(store.stories_for_group(delivery_group_id)),
             cycles=store.list_cycles(delivery_group_id),
             policies=store.list_policies(delivery_group_id),
+            review_decisions=store.list_closed_review_decisions(delivery_group_id),
             error=error,
         )
 
@@ -1003,6 +1004,11 @@ def register_organization(app: FastAPI, templates: Jinja2Templates) -> None:
 
     register_cycles(app, templates, group_page, user, sign_in, edit_blocked, _hidden)
     register_iterations(app, templates, team_page, user, sign_in, edit_blocked, _hidden)
+    from app.reviews import register_reviews
+    from app.assistants import register_assistants
+
+    register_reviews(app, templates, user, sign_in, edit_blocked, _hidden)
+    register_assistants(app, templates, user, sign_in, edit_blocked, _hidden)
 
 
 def _stream_investment(store, stream: dict) -> dict:

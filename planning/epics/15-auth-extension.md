@@ -26,7 +26,7 @@ Role-based checks are the default permission model. A shop extends them by addin
 
 - Shipping Azure AD, AWS IAM, or any other hosted directory.
 - Putting role membership only in the token and skipping the database.
-- A Rust token parser (epic 12).
+- A Rust token parser.
 
 ## Depends on
 

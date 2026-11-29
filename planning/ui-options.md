@@ -6,7 +6,7 @@ The screens look unfinished because the visual system is a token sheet, not a co
 
 ## What we ship now
 
-`app/templates/base.html` is a Jinja layout. It loads three static files from the same process: `app/static/app.css`, HTMX, and Alpine.js. Epic 01 requires that layout and forbids a JavaScript build step. Epic 12 repeats the ban. Tests in `tests/test_shell.py` assert those three files are served.
+`app/templates/base.html` is a Jinja layout. It loads three static files from the same process: `app/static/app.css`, HTMX, and Alpine.js. Epic 01 requires that layout and forbids a JavaScript build step. Tests in `tests/test_shell.py` assert those three files are served.
 
 `app.css` copies Atlassian light and dark tokens (surface, text, brand blue, 8px spacing) and then styles our own class names. Epic 03 already named the look we wanted: a Jira or Monday shell, a quiet sidebar, one primary button, status color used sparingly. The references there (Atlassian Design System, shadcn sidebar blocks, forge-tailwind-theme) were layout notes. None of them became a dependency. Atlaskit and shadcn are React. They cannot be dropped into these templates.
 

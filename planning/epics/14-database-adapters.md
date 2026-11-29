@@ -24,7 +24,7 @@ Supported shop databases for this epic: PostgreSQL, Microsoft SQL Server, and Or
 
 ## Out of scope
 
-- A Rust database layer (epic 12).
+- A Rust database layer.
 - Graph databases, document stores, and warehouses.
 - Moving an existing production dataset between vendors. The docs cover a fresh schema on the chosen database.
 

@@ -1,6 +1,6 @@
 # Epic 08 — Evidence review
 
-Status: stack stories done; product stories not written yet
+Status: done
 
 ## Outcome
 
@@ -68,4 +68,26 @@ Check a box when that story can be exercised on localhost. Order is the build or
 
   Done when: the diagram from 08.2 names the iteration board, the features, and the plan as the records a project must keep to itself, states that one delivery group may contain several projects, and states that the link from project to group is not decided. The app still has one cycle on the group.
 
-Product stories for the evidence review itself will be added below these. They use the SQLAlchemy models and Pydantic models from 08.1.
+- [x] **08.5 Open a review.** A delivery group opens one evidence review for an iteration that has ended, and can open an extra review when evidence cannot wait. A second boundary review for the same iteration is refused. When the facilitator seat is filled, that person is recorded as the facilitator. When the seat is empty, the session still opens and no facilitator step is required. The session is a SQLAlchemy model. The request is a form.
+
+  Done when: open a review on an ended iteration and read the facilitator when the seat is filled. Open a second review for that iteration and see it refused. Open an extra review and see it.
+
+- [x] **08.6 Observations.** An open review stores a metric note, a customer comment, and a demo note. Each request body is a Pydantic model.
+
+  Done when: add a demo note and a customer comment and read both back on the review.
+
+- [x] **08.7 Decision.** An open review stores a decision to continue, drop, reshape, or resize, linked to a feature, a story, an outcome, or a capacity note on that group. After the review is closed, the delivery-group page shows the decision. The request body is a Pydantic model.
+
+  Done when: record a decision to drop an experiment, close the review, and read that decision on the delivery-group page.
+
+- [x] **08.8 Promoted learning only.** The review can attach a promoted learning from a team in the group. A private retro note is not listed and cannot be attached.
+
+  Done when: a private retro note is absent from the review, and the promoted statement from that note can be attached.
+
+- [x] **08.9 Closed summary.** Closing the review stores the close date and shows the observations, the decisions, and the attached learnings as one summary. The forms for adding to the review are gone.
+
+  Done when: close the review and read the demo note, the customer comment, the drop decision, and the promoted learning on that page.
+
+- [x] **08.10 Evidence-review test.** An automated test boots the app against a temporary SQLite file, signs in through the test client, and walks the local proof. It does not open a browser and it does not call a network service.
+
+  Done when: the suite passes that test on a clean machine with only the local process and a temp file.

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block body %}
+  <header class="record-header">
+    <p class="record-type">Evidence review</p>
+    {% include "breadcrumb.html" %}
+    <h1>{{ group.name }}</h1>
+    <p>{{ review.kind }} opened {{ review.opened_on }}{% if review.closed_on %} closed {{ review.closed_on }}{% endif %}</p>
+    {% if facilitator %}
+      <p>Facilitator: {{ facilitator.name }}</p>
+    {% else %}
+      <p>Facilitator seat is empty. No facilitator step.</p>
+    {% endif %}
+  </header>
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+  <section class="card review-summary">
+    <h2>What we observed</h2>
+    <ul>
+      {% for item in observations %}
+        <li class="observation">{{ item.kind }} {{ item.body }}</li>
+      {% endfor %}
+    </ul>
+    <h2>What we will change</h2>
+    <ul>
+      {% for item in choices %}
+        <li class="review-decision">{{ item.choice }} {{ item.statement }}</li>
+      {% endfor %}
+    </ul>
+    <h2>Promoted learnings</h2>
+    <ul>
+      {% for item in attached %}
+        <li>{{ item.statement }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% if not review.closed_on %}
+    <section class="card">
+      <h2>Add an observation</h2>
+      <form method="post" action="/reviews/{{ review.id }}/observations">
+        <label>Kind
+          <select name="kind">
+            <option value="metric">Metric</option>
+            <option value="customer">Customer comment</option>
+            <option value="demo">Demo note</option>
+          </select>
+        </label>
+        <label>Note <textarea name="body" rows="3" required></textarea></label>
+        <button class="btn btn-primary" type="submit">Save observation</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Record a decision</h2>
+      <form method="post" action="/reviews/{{ review.id }}/decisions">
+        <label>Choice
+          <select name="choice">
+            <option value="continue">Continue</option>
+            <option value="drop">Drop</option>
+            <option value="reshape">Reshape</option>
+            <option value="resize">Resize</option>
+          </select>
+        </label>
+        <label>Statement <textarea name="statement" rows="3" required></textarea></label>
+        <label>About
+          <select name="target">
+            {% for target in targets %}
+              <option value="{{ target.value }}">{{ target.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Save decision</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Attach a promoted learning</h2>
+      <form method="post" action="/reviews/{{ review.id }}/learnings">
+        <label>Learning
+          <select name="learning_id">
+            {% for item in learnings %}
+              <option value="{{ item.id }}">{{ item.team_name }}: {{ item.statement }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">Attach learning</button>
+      </form>
+    </section>
+    <form method="post" action="/reviews/{{ review.id }}/close">
+      <button class="btn btn-primary" type="submit">Close review</button>
+    </form>
+  {% endif %}
+{% endblock %}

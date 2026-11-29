@@ -27,15 +27,36 @@
               {% endfor %}
             </select>
           </label>
-          <label>Name <input name="name"></label>
-          <label>Kind
-            <select name="kind">
+          <label class="form-label">Name <input class="form-control" name="name" required></label>
+          <label class="form-label">Description
+            <textarea class="form-control" name="description" rows="3" required></textarea>
+          </label>
+          <label class="form-label">Kind
+            <select class="form-select" name="kind">
               {% for value, label in [("feature", "Feature"), ("platform", "Platform"), ("prototype", "Prototype"), ("experiment", "Experiment")] %}
                 <option value="{{ value }}">{{ label }}</option>
               {% endfor %}
             </select>
           </label>
-          <button class="primary" type="submit">Add story</button>
+          <label class="form-label">What we check
+            <input class="form-control" name="measure_name" required>
+          </label>
+          <label class="form-label">It passes when
+            <input class="form-control" name="threshold" required>
+          </label>
+          <label class="form-label">Checked on
+            <input class="form-control" name="dataset_label" required>
+          </label>
+          <label class="form-label">Time limit
+            <input class="form-control" name="latency_target" required>
+          </label>
+          <label class="form-label">Developer notes
+            <textarea class="form-control" name="developer_notes" rows="2"></textarea>
+          </label>
+          <label class="form-label">Test cases
+            <textarea class="form-control" name="test_cases" rows="2"></textarea>
+          </label>
+          <button class="btn btn-primary" type="submit">Add story</button>
         </form>
       </section>
       <section class="card">
@@ -87,6 +108,7 @@
       </section>
       <section class="card">
         <h2>Priority</h2>
+        <p><a href="/features/{{ feature.id }}/assist">Planning assistant</a></p>
         <form method="post" action="/features/{{ feature.id }}/priority">
           <label>Value of doing it sooner <input name="value_sooner" value="{{ feature.value_sooner if feature.value_sooner is not none else '' }}"></label>
           <label>Urgency <input name="urgency" value="{{ feature.urgency if feature.urgency is not none else '' }}"></label>

@@ -33,7 +33,7 @@ Measures, using words teams already use for Kanban and outcome tracking:
 
 ## Out of scope
 
-- A Rust analytics crate (epic 12), unless a story here records a measured limit Python cannot meet.
+- A Rust analytics crate.
 - Predictive overload alerts (epic 13).
 - Editing the economic inputs. Those fields are created in epic 04.
 

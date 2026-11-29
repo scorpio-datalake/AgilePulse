@@ -36,6 +36,8 @@ GOAL_NEEDS_STREAM = "A goal needs a value stream."
 INITIATIVE_NEEDS_GOAL = "An initiative needs a goal."
 FEATURE_NEEDS_INITIATIVE = "A feature needs an initiative."
 STORY_NEEDS_FEATURE = "A story needs a feature."
+DESCRIPTION_REQUIRED = "A description is required."
+CRITERIA_REQUIRED = "Acceptance criteria are required."
 STATE_REFUSED = "That state was refused."
 KIND_REFUSED = "That kind was refused."
 PRIORITY_REFUSED = "Those priority numbers were refused."
@@ -525,6 +527,13 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         name: Annotated[str, Form()] = "",
         feature_id: Annotated[str, Form()] = "",
         kind: Annotated[str, Form()] = "",
+        description: Annotated[str, Form()] = "",
+        developer_notes: Annotated[str, Form()] = "",
+        test_cases: Annotated[str, Form()] = "",
+        measure_name: Annotated[str, Form()] = "",
+        threshold: Annotated[str, Form()] = "",
+        dataset_label: Annotated[str, Form()] = "",
+        latency_target: Annotated[str, Form()] = "",
     ):
         signed_in = signed_in_user(request, store)
         if signed_in is None:
@@ -538,11 +547,32 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         if edit_blocked(store, signed_in) is not None:
             return feature_page(request, store, signed_in, parsed, ACTION_REFUSED, 422, tab="stories")
         try:
-            form = StoryForm(name=name, feature_id=parsed, kind=kind)
+            form = StoryForm(
+                name=name,
+                feature_id=parsed,
+                kind=kind,
+                description=description,
+                developer_notes=developer_notes,
+                test_cases=test_cases,
+                measure_name=measure_name,
+                threshold=threshold,
+                dataset_label=dataset_label,
+                latency_target=latency_target,
+            )
         except ValidationError as exc:
-            return feature_page(request, store, signed_in, parsed, _name_or_kind(exc), 422, tab="stories")
+            return feature_page(request, store, signed_in, parsed, _story_message(exc), 422, tab="stories")
         created = store.create_story(
-            signed_in["organization_id"], form.feature_id, form.name, form.kind
+            signed_in["organization_id"],
+            form.feature_id,
+            form.name,
+            form.kind,
+            form.description,
+            form.developer_notes,
+            form.test_cases,
+            form.measure_name,
+            form.threshold,
+            form.dataset_label,
+            form.latency_target,
         )
         if created is None:
             return refused(request, store, signed_in, STORY_NEEDS_FEATURE)
@@ -589,6 +619,9 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         story_id: int,
         name: Annotated[str, Form()] = "",
         kind: Annotated[str, Form()] = "",
+        description: Annotated[str, Form()] = "",
+        developer_notes: Annotated[str, Form()] = "",
+        test_cases: Annotated[str, Form()] = "",
     ):
         signed_in = signed_in_user(request, store)
         if signed_in is None:
@@ -599,11 +632,32 @@ def register_work(app: FastAPI, templates: Jinja2Templates) -> None:
         if edit_blocked(store, signed_in) is not None:
             return story_page(request, store, signed_in, story_id, ACTION_REFUSED, 422)
         try:
-            form = StoryForm(name=name, feature_id=story["feature_id"], kind=kind)
+            form = StoryForm(
+                name=name,
+                feature_id=story["feature_id"],
+                kind=kind,
+                description=description,
+                developer_notes=developer_notes,
+                test_cases=test_cases,
+                measure_name=story["measure_name"],
+                threshold=story["threshold"],
+                dataset_label=story["dataset_label"],
+                latency_target=story["latency_target"],
+            )
         except ValidationError as exc:
-            return story_page(request, store, signed_in, story_id, _name_or_kind(exc), 422)
+            return story_page(request, store, signed_in, story_id, _story_message(exc), 422)
         if not store.update_story(
-            signed_in["organization_id"], story_id, form.name, form.kind
+            signed_in["organization_id"],
+            story_id,
+            form.name,
+            form.kind,
+            form.description,
+            form.developer_notes,
+            form.test_cases,
+            form.measure_name,
+            form.threshold,
+            form.dataset_label,
+            form.latency_target,
         ):
             raise HTTPException(status_code=404)
         editor = store.person_by_user_id(signed_in["id"])
@@ -764,6 +818,19 @@ def _name_or_kind(exc: ValidationError) -> str:
     for error in exc.errors():
         if error["loc"] and error["loc"][-1] == "name":
             return NAME_REQUIRED
+    return KIND_REFUSED
+
+
+def _story_message(exc: ValidationError) -> str:
+    criteria = {"measure_name", "threshold", "dataset_label", "latency_target"}
+    for error in exc.errors():
+        field = error["loc"][-1] if error["loc"] else ""
+        if field == "name":
+            return NAME_REQUIRED
+        if field == "description":
+            return DESCRIPTION_REQUIRED
+        if field in criteria:
+            return CRITERIA_REQUIRED
     return KIND_REFUSED
 
 

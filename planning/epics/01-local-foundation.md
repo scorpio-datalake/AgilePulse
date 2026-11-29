@@ -23,7 +23,7 @@ Every later epic needs a running app, a schema boot, and a test seam. Keeping th
 
 - JWT, replacement authenticators, and role checks (epic 15).
 - PostgreSQL, SQL Server, Oracle, and other SQL adapters (epic 14).
-- Rust (epic 12).
+- Rust.
 - Docker as a requirement for done.
 - A JavaScript build step.
 

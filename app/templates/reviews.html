@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block body %}
+  <header class="record-header">
+    <p class="record-type">Evidence reviews</p>
+    {% include "breadcrumb.html" %}
+    <h1>{{ group.name }}</h1>
+  </header>
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+  <section class="card">
+    <h2>Sessions</h2>
+    {% if sessions %}
+      <ul>
+        {% for session in sessions %}
+          <li><a href="/reviews/{{ session.id }}">{{ session.kind }} {{ session.opened_on }}{% if session.closed_on %} closed {{ session.closed_on }}{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <form method="post" action="/delivery-groups/{{ group.id }}/reviews">
+      <input type="hidden" name="kind" value="boundary">
+      <label>Ended iteration
+        <select name="iteration_id">
+          {% for iteration in iterations %}
+            <option value="{{ iteration.id }}">{{ iteration.team_name }} / {{ iteration.name }} ended {{ iteration.ends_on }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit">Open boundary review</button>
+    </form>
+    <form method="post" action="/delivery-groups/{{ group.id }}/reviews">
+      <input type="hidden" name="kind" value="extra">
+      <button type="submit">Open extra review</button>
+    </form>
+  </section>
+{% endblock %}

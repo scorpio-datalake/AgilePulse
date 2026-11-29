@@ -72,8 +72,8 @@ class Database(Protocol):
     def set_feature_priority(self, organization_id: int, feature_id: int, value_sooner: int, urgency: int, risk: int, economic_size: int) -> bool: ...
     def list_stories(self, feature_id: int) -> list[dict]: ...
     def get_story(self, organization_id: int, story_id: int) -> dict | None: ...
-    def create_story(self, organization_id: int, feature_id: int, name: str, kind: str) -> int | None: ...
-    def update_story(self, organization_id: int, story_id: int, name: str, kind: str) -> bool: ...
+    def create_story(self, organization_id: int, feature_id: int, name: str, kind: str, description: str, developer_notes: str, test_cases: str, measure_name: str, threshold: str, dataset_label: str, latency_target: str) -> int | None: ...
+    def update_story(self, organization_id: int, story_id: int, name: str, kind: str, description: str, developer_notes: str, test_cases: str, measure_name: str, threshold: str, dataset_label: str, latency_target: str) -> bool: ...
     def set_story_feature(self, organization_id: int, story_id: int, feature_id: int) -> bool: ...
     def set_story_estimate(self, organization_id: int, story_id: int, team_id: int, label: str | None, value: int) -> bool: ...
     def list_teams_for_sizing(self, organization_id: int) -> list[dict]: ...
@@ -167,6 +167,27 @@ class Database(Protocol):
     def list_workshops(self, value_stream_id: int) -> list[dict]: ...
     def latest_workshop(self, value_stream_id: int) -> dict | None: ...
     def save_workshop(self, organization_id: int, value_stream_id: int, person_ids: list[int], allocations: list[dict], recommendation: str) -> str | None: ...
+    def list_group_iterations(self, delivery_group_id: int) -> list[dict]: ...
+    def open_evidence_session(self, organization_id: int, delivery_group_id: int, kind: str, iteration_id: int | None, opened_on: str, facilitator_person_id: int | None) -> int: ...
+    def get_evidence_session(self, organization_id: int, session_id: int) -> dict | None: ...
+    def list_evidence_sessions(self, delivery_group_id: int) -> list[dict]: ...
+    def list_observations(self, session_id: int) -> list[dict]: ...
+    def add_observation(self, organization_id: int, session_id: int, kind: str, body: str) -> int: ...
+    def list_choices(self, session_id: int) -> list[dict]: ...
+    def add_choice(self, organization_id: int, session_id: int, choice: str, statement: str, target_kind: str, target_id: int) -> int: ...
+    def list_session_learnings(self, session_id: int) -> list[dict]: ...
+    def list_group_promoted(self, delivery_group_id: int) -> list[dict]: ...
+    def attach_learning(self, organization_id: int, session_id: int, learning_id: int) -> bool: ...
+    def close_evidence_session(self, organization_id: int, session_id: int, closed_on: str) -> bool: ...
+    def list_closed_review_decisions(self, delivery_group_id: int) -> list[dict]: ...
+    def learning_in_group(self, delivery_group_id: int, learning_id: int) -> bool: ...
+    def capacity_in_group(self, delivery_group_id: int, capacity_id: int) -> bool: ...
+    def outcome_in_group(self, delivery_group_id: int, outcome_id: int) -> bool: ...
+    def save_assistant_draft(self, **values) -> int: ...
+    def get_assistant_draft(self, organization_id: int, draft_id: int) -> dict | None: ...
+    def list_assistant_drafts(self, organization_id: int, subject_kind: str, subject_id: int) -> list[dict]: ...
+    def settle_assistant_draft(self, organization_id: int, draft_id: int, status: str) -> bool: ...
+    def delete_assistant_draft(self, organization_id: int, draft_id: int) -> bool: ...
 
 
 class SqlStore:
@@ -340,11 +361,11 @@ class SqlStore:
     def get_story(self, organization_id: int, story_id: int) -> dict | None:
         return database.get_story(self._session, organization_id, story_id)
 
-    def create_story(self, organization_id: int, feature_id: int, name: str, kind: str) -> int | None:
-        return database.create_story(self._session, organization_id, feature_id, name, kind)
+    def create_story(self, organization_id: int, feature_id: int, name: str, kind: str, description: str, developer_notes: str, test_cases: str, measure_name: str, threshold: str, dataset_label: str, latency_target: str) -> int | None:
+        return database.create_story(self._session, organization_id, feature_id, name, kind, description, developer_notes, test_cases, measure_name, threshold, dataset_label, latency_target)
 
-    def update_story(self, organization_id: int, story_id: int, name: str, kind: str) -> bool:
-        return database.update_story(self._session, organization_id, story_id, name, kind)
+    def update_story(self, organization_id: int, story_id: int, name: str, kind: str, description: str, developer_notes: str, test_cases: str, measure_name: str, threshold: str, dataset_label: str, latency_target: str) -> bool:
+        return database.update_story(self._session, organization_id, story_id, name, kind, description, developer_notes, test_cases, measure_name, threshold, dataset_label, latency_target)
 
     def set_story_feature(self, organization_id: int, story_id: int, feature_id: int) -> bool:
         return database.set_story_feature(self._session, organization_id, story_id, feature_id)
@@ -624,6 +645,69 @@ class SqlStore:
 
     def save_workshop(self, organization_id: int, value_stream_id: int, person_ids: list[int], allocations: list[dict], recommendation: str) -> str | None:
         return database.save_workshop(self._session, organization_id, value_stream_id, person_ids, allocations, recommendation)
+
+    def list_group_iterations(self, delivery_group_id: int) -> list[dict]:
+        return database.list_group_iterations(self._session, delivery_group_id)
+
+    def open_evidence_session(self, organization_id: int, delivery_group_id: int, kind: str, iteration_id: int | None, opened_on: str, facilitator_person_id: int | None) -> int:
+        return database.open_evidence_session(self._session, organization_id, delivery_group_id, kind, iteration_id, opened_on, facilitator_person_id)
+
+    def get_evidence_session(self, organization_id: int, session_id: int) -> dict | None:
+        return database.get_evidence_session(self._session, organization_id, session_id)
+
+    def list_evidence_sessions(self, delivery_group_id: int) -> list[dict]:
+        return database.list_evidence_sessions(self._session, delivery_group_id)
+
+    def list_observations(self, session_id: int) -> list[dict]:
+        return database.list_observations(self._session, session_id)
+
+    def add_observation(self, organization_id: int, session_id: int, kind: str, body: str) -> int:
+        return database.add_observation(self._session, organization_id, session_id, kind, body)
+
+    def list_choices(self, session_id: int) -> list[dict]:
+        return database.list_choices(self._session, session_id)
+
+    def add_choice(self, organization_id: int, session_id: int, choice: str, statement: str, target_kind: str, target_id: int) -> int:
+        return database.add_choice(self._session, organization_id, session_id, choice, statement, target_kind, target_id)
+
+    def list_session_learnings(self, session_id: int) -> list[dict]:
+        return database.list_session_learnings(self._session, session_id)
+
+    def list_group_promoted(self, delivery_group_id: int) -> list[dict]:
+        return database.list_group_promoted(self._session, delivery_group_id)
+
+    def attach_learning(self, organization_id: int, session_id: int, learning_id: int) -> bool:
+        return database.attach_learning(self._session, organization_id, session_id, learning_id)
+
+    def close_evidence_session(self, organization_id: int, session_id: int, closed_on: str) -> bool:
+        return database.close_evidence_session(self._session, organization_id, session_id, closed_on)
+
+    def list_closed_review_decisions(self, delivery_group_id: int) -> list[dict]:
+        return database.list_closed_review_decisions(self._session, delivery_group_id)
+
+    def learning_in_group(self, delivery_group_id: int, learning_id: int) -> bool:
+        return database.learning_in_group(self._session, delivery_group_id, learning_id)
+
+    def capacity_in_group(self, delivery_group_id: int, capacity_id: int) -> bool:
+        return database.capacity_in_group(self._session, delivery_group_id, capacity_id)
+
+    def outcome_in_group(self, delivery_group_id: int, outcome_id: int) -> bool:
+        return database.outcome_in_group(self._session, delivery_group_id, outcome_id)
+
+    def save_assistant_draft(self, **values) -> int:
+        return database.save_assistant_draft(self._session, **values)
+
+    def get_assistant_draft(self, organization_id: int, draft_id: int) -> dict | None:
+        return database.get_assistant_draft(self._session, organization_id, draft_id)
+
+    def list_assistant_drafts(self, organization_id: int, subject_kind: str, subject_id: int) -> list[dict]:
+        return database.list_assistant_drafts(self._session, organization_id, subject_kind, subject_id)
+
+    def settle_assistant_draft(self, organization_id: int, draft_id: int, status: str) -> bool:
+        return database.settle_assistant_draft(self._session, organization_id, draft_id, status)
+
+    def delete_assistant_draft(self, organization_id: int, draft_id: int) -> bool:
+        return database.delete_assistant_draft(self._session, organization_id, draft_id)
 
 
 @contextmanager

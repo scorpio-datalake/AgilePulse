@@ -7,6 +7,21 @@ from app.main import create_app
 from app.settings import Settings
 
 
+def story_payload(name: str, feature_id, kind: str = "feature") -> dict:
+    return {
+        "name": name,
+        "feature_id": feature_id,
+        "kind": kind,
+        "description": f"{name}. A person can see the result.",
+        "developer_notes": "",
+        "test_cases": "",
+        "measure_name": name,
+        "threshold": "A person agrees the result matches the story.",
+        "dataset_label": "One example of this story.",
+        "latency_target": "Checked before the story is called done.",
+    }
+
+
 def _client(path: Path) -> TestClient:
     return TestClient(create_app(Settings(database_path=path, session_secret="test-session-secret")))
 
@@ -200,28 +215,40 @@ def test_work_model_links_and_estimates(tmp_path: Path):
         assert "A story needs a feature." in missing_story.text
         empty_story = client.post(
             "/stories",
-            data={"name": " ", "feature_id": feature_id, "kind": "feature"},
+            data=story_payload(" ", feature_id),
         )
         assert empty_story.status_code == 422
         assert "A name is required." in empty_story.text
+        blank_description = client.post(
+            "/stories",
+            data={**story_payload("Show the next bin", feature_id), "description": " "},
+        )
+        assert blank_description.status_code == 422
+        assert "A description is required." in blank_description.text
+        blank_criteria = client.post(
+            "/stories",
+            data={**story_payload("Show the next bin", feature_id), "measure_name": " "},
+        )
+        assert blank_criteria.status_code == 422
+        assert "Acceptance criteria are required." in blank_criteria.text
 
         story_id = _record_id(
             _create(
                 client,
                 "/stories",
-                {"name": "Show the next bin", "feature_id": feature_id, "kind": "feature"},
+                story_payload("Show the next bin", feature_id),
             )
         )
         renamed_story = client.post(
             f"/stories/{story_id}",
-            data={"name": "Show the following bin", "kind": "platform"},
+            data=story_payload("Show the following bin", feature_id, "platform"),
             follow_redirects=True,
         )
         assert "Show the following bin" in renamed_story.text
         assert "Platform" in renamed_story.text
         client.post(
             f"/stories/{story_id}",
-            data={"name": "Show the next bin", "kind": "feature"},
+            data=story_payload("Show the next bin", feature_id),
             follow_redirects=False,
         )
         feature = client.get(f"/features/{feature_id}")
@@ -299,7 +326,7 @@ def test_work_model_links_and_estimates(tmp_path: Path):
             _create(
                 client,
                 "/stories",
-                {"name": "Confirm the pick", "feature_id": feature_id, "kind": "feature"},
+                story_payload("Confirm the pick", feature_id),
             )
         )
         pointed = client.post(

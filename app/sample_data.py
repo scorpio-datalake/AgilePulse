@@ -195,57 +195,84 @@ def add_warehouse_plan(store: SqlStore, organization_id: int, group: dict) -> di
         organization_id,
         "feature",
         pick_path,
-        "Miles per pick",
-        "Lower than the week before the cycle",
-        "A full picker shift",
-        "Route chosen before the picker walks",
+        "Miles walked per pick are lower than the week before this cycle",
+        "The route the picker is given is shorter than last week's route for the same orders",
+        "One full picker shift",
+        "The route is chosen before the picker starts walking",
     )
 
     stories = {
         "compare": _placed_story(
             store, organization_id, travel, model["id"], "Compare travel-time models", "experiment", "Check",
             builder, checker, today, "Sprint 1",
-            "Walk-time error", "Under 0.4 minutes", "One week of completed picks", "Score a route in under 50 ms",
+            "The predicted walk time is within 0.4 minutes of the actual walk",
+            "The error on a route is under 0.4 minutes",
+            "One week of completed picks that were not used to fit the model",
+            "A route is scored in under 50 ms",
         ),
         "label": _placed_story(
             store, organization_id, travel, model["id"], "Label a week of pick paths", "feature", "Define",
             builder, checker, today, None,
-            "Labeled routes", "At least 200 routes", "Pick paths from last week", "Not timed",
+            "Pick paths from last week have a correct start, end, and aisle order",
+            "At least 200 routes are labeled, and a second person agrees on 20 of them",
+            "Pick paths from the previous week",
+            "Labeling is not timed",
         ),
         "baseline": _placed_story(
             store, organization_id, travel, model["id"], "Score the nearest-aisle baseline", "feature", "Build",
             builder, checker, today, None,
-            "Baseline miles per pick", "Recorded for the same week", "Completed picks", "Batch finishes overnight",
+            "Miles per pick for a nearest-aisle route",
+            "The number is recorded for the same week as the model being compared",
+            "Completed picks from that week",
+            "The batch finishes overnight, before the next shift",
         ),
         "card": _placed_story(
             store, organization_id, travel, model["id"], "Write the model card", "platform", "Discover",
             builder, checker, today, None,
-            "Model card sections", "Data, metric, and limit filled in", "The chosen model", "Not timed",
+            "The model card names the data, the metric, and the limit of the model",
+            "Data, metric, and limit are filled in, and none of the three is blank",
+            "The model the team chose",
+            "Writing the card is not timed",
         ),
         "label_slot": _placed_story(
             store, organization_id, pick_path, build["id"], "Print the slot label", "feature", "Discover",
             builder, checker, today, None,
-            "Label reads the slot", "Matches the bin the model chose", "A test pick", "Shown before the picker walks",
+            "The printed label names the slot the model chose",
+            "The slot on the label matches the bin on the pick",
+            "One test pick",
+            "The label is in the picker's hand before they walk to the bin",
         ),
         "next_bin": _placed_story(
             store, organization_id, pick_path, build["id"], "Show the next bin", "feature", "Define",
             builder, checker, today, None,
-            "Next bin on the screen", "The bin the model named", "One pick", "Under 1 second",
+            "The screen shows the next bin",
+            "That bin is the one the model named, not simply the nearest bin",
+            "One pick in a test aisle",
+            "The bin appears in under 1 second",
         ),
         "confirm": _placed_story(
             store, organization_id, pick_path, build["id"], "Confirm the pick", "feature", "Build",
             builder, checker, today, None,
-            "Confirmed picks", "The package in hand matches the bin", "A test aisle", "Under 1 second",
+            "The picker confirms the item in hand",
+            "The item matches the bin on the screen, and a mismatch is refused",
+            "One aisle in the test warehouse",
+            "The confirmation shows in under 1 second",
         ),
         "blocked": _placed_story(
             store, organization_id, pick_path, build["id"], "Warn when the aisle is blocked", "feature", "Check",
             builder, checker, today, None,
-            "Blocked-aisle warning", "Shown before the picker enters", "A closed aisle", "Under 1 second",
+            "A blocked aisle is warned before the picker enters it",
+            "The warning names the aisle and offers the next open aisle",
+            "One aisle marked closed",
+            "The warning appears in under 1 second",
         ),
         "miles": _placed_story(
             store, organization_id, pick_path, build["id"], "Record the walking miles", "feature", "Ship",
             builder, checker, today, None,
-            "Miles per pick", "Lower than last week", "A full shift", "Recorded at the end of the pick",
+            "Walking miles for each completed pick",
+            "The miles are lower than the same picker's previous shift",
+            "One full shift",
+            "The miles are stored when the pick is confirmed",
         ),
     }
 
@@ -353,10 +380,10 @@ def add_past_sprints(store: SqlStore, organization_id: int) -> None:
             checker,
             today,
             None,
-            "Finished picks",
-            "Recorded",
-            "A shift",
-            "End of the sprint",
+            f"Every story taken into {name} is shipped or explicitly carried out",
+            "Nothing is left on the sprint board without a decision",
+            f"The {name} board",
+            "Recorded when the sprint ends",
         )
         store.set_story_estimate(organization_id, story_id, build["id"], None, points)
         store.add_iteration_story(organization_id, iteration_id, story_id)
@@ -386,7 +413,18 @@ def _feature(store, organization_id, initiative_id, name, kind, stage, builder, 
 def _placed_story(
     store, organization_id, feature_id, team_id, name, kind, stage, builder, checker, today, _iteration, *criteria
 ) -> int:
-    story_id = _created(store.create_story(organization_id, feature_id, name, kind))
+    story_id = _created(
+        store.create_story(
+            organization_id,
+            feature_id,
+            name,
+            kind,
+            f"{name}. {criteria[0]}",
+            "",
+            "",
+            *criteria,
+        )
+    )
     store.set_story_estimate(organization_id, story_id, team_id, "M", 3)
     store.set_criteria(organization_id, "story", story_id, *criteria)
     if stage in {"Build", "Check", "Ship"}:

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, func, inspect, or_, select, update
+from sqlalchemy import create_engine, delete, event, func, inspect, or_, select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, aliased
 from sqlalchemy.pool import NullPool
 
 from app.models import (
+    AssistantDraft,
     Base,
     BoardStatus,
     CapacityNote,
@@ -19,6 +20,10 @@ from app.models import (
     DependentWork,
     DoneCheck,
     Evidence,
+    EvidenceChoice,
+    EvidenceLearningLink,
+    EvidenceObservation,
+    EvidenceSession,
     Feature,
     Goal,
     GroupDecision,
@@ -123,6 +128,10 @@ CycleRow = row_model(PlanningCycle, "CycleRow")
 IterationRow = row_model(Iteration, "IterationRow")
 RetroStoreRow = row_model(RetroNote, "RetroStoreRow")
 RiskStoreRow = row_model(Risk, "RiskStoreRow")
+EvidenceSessionRow = row_model(EvidenceSession, "EvidenceSessionRow")
+ObservationRow = row_model(EvidenceObservation, "ObservationRow")
+ChoiceRow = row_model(EvidenceChoice, "ChoiceRow")
+DraftRow = row_model(AssistantDraft, "DraftRow")
 
 _engines: dict[str, Engine] = {}
 
@@ -188,9 +197,31 @@ def migrate(path: Path) -> None:
         _adopt_admin(session)
         _seed_admin(session)
         _seed_organization(session)
+        _fill_story_text(session)
         session.commit()
     finally:
         session.close()
+
+
+def _fill_story_text(session: Session) -> None:
+    for story in session.scalars(select(Story)).all():
+        if not story.description.strip():
+            if story.measure_name.strip():
+                story.description = story.measure_name.strip()
+            else:
+                story.description = f"{story.name.strip()}."
+        if not story.measure_name.strip():
+            story.measure_name = story.name.strip()
+        if not story.threshold.strip():
+            story.threshold = "A person can see the result and agree it matches the story."
+        if not story.dataset_label.strip():
+            story.dataset_label = "One example of this story."
+        if not story.latency_target.strip():
+            story.latency_target = "Checked before the story is called done."
+        if story.developer_notes is None:
+            story.developer_notes = ""
+        if story.test_cases is None:
+            story.test_cases = ""
 
 
 def _adopt_admin(session: Session) -> None:
@@ -1045,18 +1076,69 @@ def get_story(session: Session, organization_id: int, story_id: int) -> dict | N
     )
 
 
-def create_story(session: Session, organization_id: int, feature_id: int, name: str, kind: str) -> int | None:
+def create_story(
+    session: Session,
+    organization_id: int,
+    feature_id: int,
+    name: str,
+    kind: str,
+    description: str,
+    developer_notes: str,
+    test_cases: str,
+    measure_name: str,
+    threshold: str,
+    dataset_label: str,
+    latency_target: str,
+) -> int | None:
     if get_feature(session, organization_id, feature_id) is None:
         return None
-    return _save(session, Story(organization_id=organization_id, feature_id=feature_id, name=name, kind=kind))
+    return _save(
+        session,
+        Story(
+            organization_id=organization_id,
+            feature_id=feature_id,
+            name=name,
+            kind=kind,
+            description=description,
+            developer_notes=developer_notes,
+            test_cases=test_cases,
+            measure_name=measure_name,
+            threshold=threshold,
+            dataset_label=dataset_label,
+            latency_target=latency_target,
+        ),
+    )
 
 
-def update_story(session: Session, organization_id: int, story_id: int, name: str, kind: str) -> bool:
+def update_story(
+    session: Session,
+    organization_id: int,
+    story_id: int,
+    name: str,
+    kind: str,
+    description: str,
+    developer_notes: str,
+    test_cases: str,
+    measure_name: str,
+    threshold: str,
+    dataset_label: str,
+    latency_target: str,
+) -> bool:
     return _changed(
         session,
         update(Story)
         .where(Story.id == story_id, Story.organization_id == organization_id)
-        .values(name=name, kind=kind),
+        .values(
+            name=name,
+            kind=kind,
+            description=description,
+            developer_notes=developer_notes,
+            test_cases=test_cases,
+            measure_name=measure_name,
+            threshold=threshold,
+            dataset_label=dataset_label,
+            latency_target=latency_target,
+        ),
     )
 
 
@@ -2614,3 +2696,261 @@ def _policy_is_approved(session: Session, policy_id: int, target_kind: str, targ
 
 def _write_evidence(session: Session, **values) -> None:
     session.add(Evidence(**values))
+
+
+def list_group_iterations(session: Session, delivery_group_id: int) -> list[dict]:
+    rows = session.execute(
+        select(
+            Iteration.id,
+            Iteration.name,
+            Iteration.ends_on,
+            Team.name.label("team_name"),
+        )
+        .join(Team, Team.id == Iteration.team_id)
+        .where(Team.delivery_group_id == delivery_group_id)
+        .order_by(Iteration.ends_on.desc(), Iteration.id.desc())
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+def open_evidence_session(
+    session: Session,
+    organization_id: int,
+    delivery_group_id: int,
+    kind: str,
+    iteration_id: int | None,
+    opened_on: str,
+    facilitator_person_id: int | None,
+) -> int:
+    return _save(
+        session,
+        EvidenceSession(
+            organization_id=organization_id,
+            delivery_group_id=delivery_group_id,
+            iteration_id=iteration_id,
+            kind=kind,
+            opened_on=opened_on,
+            facilitator_person_id=facilitator_person_id,
+        ),
+    )
+
+
+def get_evidence_session(session: Session, organization_id: int, session_id: int) -> dict | None:
+    return dump(
+        session.scalar(
+            select(EvidenceSession).where(
+                EvidenceSession.id == session_id,
+                EvidenceSession.organization_id == organization_id,
+            )
+        ),
+        EvidenceSessionRow,
+    )
+
+
+def list_evidence_sessions(session: Session, delivery_group_id: int) -> list[dict]:
+    rows = session.scalars(
+        select(EvidenceSession)
+        .where(EvidenceSession.delivery_group_id == delivery_group_id)
+        .order_by(EvidenceSession.id.desc())
+    ).all()
+    return dump_all(rows, EvidenceSessionRow)
+
+
+def list_observations(session: Session, session_id: int) -> list[dict]:
+    rows = session.scalars(
+        select(EvidenceObservation)
+        .where(EvidenceObservation.session_id == session_id)
+        .order_by(EvidenceObservation.id)
+    ).all()
+    return dump_all(rows, ObservationRow)
+
+
+def add_observation(session: Session, organization_id: int, session_id: int, kind: str, body: str) -> int:
+    return _save(
+        session,
+        EvidenceObservation(
+            organization_id=organization_id,
+            session_id=session_id,
+            kind=kind,
+            body=body,
+        ),
+    )
+
+
+def list_choices(session: Session, session_id: int) -> list[dict]:
+    rows = session.scalars(
+        select(EvidenceChoice).where(EvidenceChoice.session_id == session_id).order_by(EvidenceChoice.id)
+    ).all()
+    return dump_all(rows, ChoiceRow)
+
+
+def add_choice(
+    session: Session,
+    organization_id: int,
+    session_id: int,
+    choice: str,
+    statement: str,
+    target_kind: str,
+    target_id: int,
+) -> int:
+    return _save(
+        session,
+        EvidenceChoice(
+            organization_id=organization_id,
+            session_id=session_id,
+            choice=choice,
+            statement=statement,
+            target_kind=target_kind,
+            target_id=target_id,
+        ),
+    )
+
+
+def list_session_learnings(session: Session, session_id: int) -> list[dict]:
+    rows = session.execute(
+        select(PromotedLearning.id, PromotedLearning.statement)
+        .join(EvidenceLearningLink, EvidenceLearningLink.promoted_learning_id == PromotedLearning.id)
+        .where(EvidenceLearningLink.session_id == session_id)
+        .order_by(PromotedLearning.id)
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+def list_group_promoted(session: Session, delivery_group_id: int) -> list[dict]:
+    rows = session.execute(
+        select(PromotedLearning.id, PromotedLearning.statement, Team.name.label("team_name"))
+        .join(Team, Team.id == PromotedLearning.team_id)
+        .where(Team.delivery_group_id == delivery_group_id)
+        .order_by(PromotedLearning.id)
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+def attach_learning(session: Session, organization_id: int, session_id: int, learning_id: int) -> bool:
+    learning = session.get(PromotedLearning, learning_id)
+    if learning is None or learning.organization_id != organization_id:
+        return False
+    existing = session.scalar(
+        select(EvidenceLearningLink.id).where(
+            EvidenceLearningLink.session_id == session_id,
+            EvidenceLearningLink.promoted_learning_id == learning_id,
+        )
+    )
+    if existing is not None:
+        return True
+    _save(
+        session,
+        EvidenceLearningLink(
+            organization_id=organization_id,
+            session_id=session_id,
+            promoted_learning_id=learning_id,
+        ),
+    )
+    return True
+
+
+def close_evidence_session(session: Session, organization_id: int, session_id: int, closed_on: str) -> bool:
+    return _changed(
+        session,
+        update(EvidenceSession)
+        .where(
+            EvidenceSession.id == session_id,
+            EvidenceSession.organization_id == organization_id,
+            EvidenceSession.closed_on == "",
+        )
+        .values(closed_on=closed_on),
+    )
+
+
+def list_closed_review_decisions(session: Session, delivery_group_id: int) -> list[dict]:
+    rows = session.execute(
+        select(EvidenceChoice.choice, EvidenceChoice.statement)
+        .join(EvidenceSession, EvidenceSession.id == EvidenceChoice.session_id)
+        .where(
+            EvidenceSession.delivery_group_id == delivery_group_id,
+            EvidenceSession.closed_on != "",
+        )
+        .order_by(EvidenceChoice.id)
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+def capacity_in_group(session: Session, delivery_group_id: int, capacity_id: int) -> bool:
+    found = session.scalar(
+        select(CapacityNote.id)
+        .join(PlanningCycle, PlanningCycle.id == CapacityNote.cycle_id)
+        .where(CapacityNote.id == capacity_id, PlanningCycle.delivery_group_id == delivery_group_id)
+    )
+    return found is not None
+
+
+def outcome_in_group(session: Session, delivery_group_id: int, outcome_id: int) -> bool:
+    found = session.scalar(
+        select(Outcome.id)
+        .join(PlanningCycle, PlanningCycle.id == Outcome.cycle_id)
+        .where(Outcome.id == outcome_id, PlanningCycle.delivery_group_id == delivery_group_id)
+    )
+    return found is not None
+
+
+def learning_in_group(session: Session, delivery_group_id: int, learning_id: int) -> bool:
+    found = session.scalar(
+        select(PromotedLearning.id)
+        .join(Team, Team.id == PromotedLearning.team_id)
+        .where(PromotedLearning.id == learning_id, Team.delivery_group_id == delivery_group_id)
+    )
+    return found is not None
+
+
+def save_assistant_draft(session: Session, **values) -> int:
+    return _save(session, AssistantDraft(**values))
+
+
+def get_assistant_draft(session: Session, organization_id: int, draft_id: int) -> dict | None:
+    return dump(
+        session.scalar(
+            select(AssistantDraft).where(
+                AssistantDraft.id == draft_id,
+                AssistantDraft.organization_id == organization_id,
+            )
+        ),
+        DraftRow,
+    )
+
+
+def list_assistant_drafts(session: Session, organization_id: int, subject_kind: str, subject_id: int) -> list[dict]:
+    rows = session.scalars(
+        select(AssistantDraft)
+        .where(
+            AssistantDraft.organization_id == organization_id,
+            AssistantDraft.subject_kind == subject_kind,
+            AssistantDraft.subject_id == subject_id,
+        )
+        .order_by(AssistantDraft.id)
+    ).all()
+    return dump_all(rows, DraftRow)
+
+
+def settle_assistant_draft(session: Session, organization_id: int, draft_id: int, status: str) -> bool:
+    return _changed(
+        session,
+        update(AssistantDraft)
+        .where(
+            AssistantDraft.id == draft_id,
+            AssistantDraft.organization_id == organization_id,
+            AssistantDraft.status == "pending",
+        )
+        .values(status=status),
+    )
+
+
+def delete_assistant_draft(session: Session, organization_id: int, draft_id: int) -> bool:
+    result = session.execute(
+        delete(AssistantDraft).where(
+            AssistantDraft.id == draft_id,
+            AssistantDraft.organization_id == organization_id,
+            AssistantDraft.status == "pending",
+        )
+    )
+    session.commit()
+    return result.rowcount == 1

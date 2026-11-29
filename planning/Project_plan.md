@@ -213,13 +213,6 @@ Funding guardrails on a value stream, and a workshop record that feeds an invest
 - File: [epics/11-portfolio-investment.md](epics/11-portfolio-investment.md)
 - Depends on: 02, 04, 08
 
-### 12 — Engine and packaging
-
-A Rust worker only for a path that Python cannot meet, then a container image of whatever the app actually is.
-
-- File: [epics/12-engine-and-packaging.md](epics/12-engine-and-packaging.md)
-- Depends on: 01, 08, 09
-
 ### 13 — Planning assistants
 
 Helpers that draft dependencies, feature splits, priority inputs, risk states, and flow warnings. A person accepts or discards each draft. Epic 10 records the helper as an agent.

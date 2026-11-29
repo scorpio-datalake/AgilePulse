@@ -144,7 +144,8 @@ a:hover {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--border-focused);
   outline-offset: 2px;
 }
@@ -460,8 +461,20 @@ select {
 }
 
 input:hover,
-select:hover {
+select:hover,
+textarea:hover {
   background: var(--neutral);
+}
+
+textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--space-100);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
 }
 
 button {
@@ -876,4 +889,16 @@ html[data-theme="dark"] .story-card {
     align-items: flex-start;
     flex-wrap: wrap;
   }
+}
+
+.criterion {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

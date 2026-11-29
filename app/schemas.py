@@ -121,6 +121,13 @@ class FeatureForm(NameForm):
 class StoryForm(NameForm):
     feature_id: int = Field(ge=1)
     kind: WorkKind
+    description: str = Field(min_length=1, max_length=2000)
+    developer_notes: str = Field(default="", max_length=4000)
+    test_cases: str = Field(default="", max_length=4000)
+    measure_name: str = Field(min_length=1, max_length=500)
+    threshold: str = Field(min_length=1, max_length=500)
+    dataset_label: str = Field(min_length=1, max_length=500)
+    latency_target: str = Field(min_length=1, max_length=500)
 
 
 class StoryFeatureForm(BaseModel):
@@ -384,6 +391,22 @@ class AcceptForm(BaseModel):
     story_id: int = Field(ge=1)
     person_id: int = Field(ge=1)
     accepted: int = Field(ge=0, le=1)
+
+
+class ObservationForm(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    kind: Literal["metric", "customer", "demo"]
+    body: str = Field(min_length=1, max_length=500)
+
+
+class ReviewDecisionForm(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    choice: Literal["continue", "drop", "reshape", "resize"]
+    statement: str = Field(min_length=1, max_length=500)
+    target_kind: Literal["feature", "story", "outcome", "capacity"]
+    target_id: int = Field(ge=1)
 
 
 class WipForm(BaseModel):

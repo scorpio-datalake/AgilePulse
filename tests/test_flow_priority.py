@@ -9,6 +9,21 @@ from app.main import create_app
 from app.settings import Settings
 
 
+def story_payload(name: str, feature_id, kind: str = "feature") -> dict:
+    return {
+        "name": name,
+        "feature_id": feature_id,
+        "kind": kind,
+        "description": f"{name}. A person can see the result.",
+        "developer_notes": "",
+        "test_cases": "",
+        "measure_name": name,
+        "threshold": "A person agrees the result matches the story.",
+        "dataset_label": "One example of this story.",
+        "latency_target": "Checked before the story is called done.",
+    }
+
+
 def _client(path: Path) -> TestClient:
     return TestClient(create_app(Settings(database_path=path, session_secret="test-session-secret")))
 
@@ -274,14 +289,14 @@ def test_flow_and_priority(tmp_path: Path):
             _create(
                 client,
                 "/stories",
-                {"name": "Label the aisle", "feature_id": fast_id, "kind": "feature"},
+                story_payload("Label the aisle", fast_id),
             )
         )
         points_id = _record_id(
             _create(
                 client,
                 "/stories",
-                {"name": "Count the walk", "feature_id": fast_id, "kind": "feature"},
+                story_payload("Count the walk", fast_id),
             )
         )
         _create(

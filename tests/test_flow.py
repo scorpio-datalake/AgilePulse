@@ -7,6 +7,21 @@ from app.main import create_app
 from app.settings import Settings
 
 
+def story_payload(name: str, feature_id, kind: str = "feature") -> dict:
+    return {
+        "name": name,
+        "feature_id": feature_id,
+        "kind": kind,
+        "description": f"{name}. A person can see the result.",
+        "developer_notes": "",
+        "test_cases": "",
+        "measure_name": name,
+        "threshold": "A person agrees the result matches the story.",
+        "dataset_label": "One example of this story.",
+        "latency_target": "Checked before the story is called done.",
+    }
+
+
 def _client(path: Path) -> TestClient:
     return TestClient(create_app(Settings(database_path=path, session_secret="test-session-secret")))
 
@@ -203,7 +218,7 @@ def test_delivery_path(tmp_path: Path):
             _create(
                 client,
                 "/stories",
-                {"name": "Show the next bin", "feature_id": feature_id, "kind": "feature"},
+                story_payload("Show the next bin", feature_id),
             )
         )
         client.post(
@@ -463,10 +478,10 @@ def test_team_execution(tmp_path: Path):
 
         feature_id = _feature(client, shop["initiative_id"], "Pick path", "feature")
         first_id = _record_id(
-            _create(client, "/stories", {"name": "Show the next bin", "feature_id": feature_id, "kind": "feature"})
+            _create(client, "/stories", story_payload("Show the next bin", feature_id))
         )
         second_id = _record_id(
-            _create(client, "/stories", {"name": "Confirm the pick", "feature_id": feature_id, "kind": "feature"})
+            _create(client, "/stories", story_payload("Confirm the pick", feature_id))
         )
         for story_id in (first_id, second_id):
             client.post(
@@ -653,10 +668,10 @@ def test_sprint_board_columns_and_moves(tmp_path: Path):
             assert f'data-column="{name}"' in opened
         feature_id = _feature(client, shop["initiative_id"], "Pick path", "feature")
         first_id = _record_id(
-            _create(client, "/stories", {"name": "Show the next bin", "feature_id": feature_id, "kind": "feature"})
+            _create(client, "/stories", story_payload("Show the next bin", feature_id))
         )
         second_id = _record_id(
-            _create(client, "/stories", {"name": "Confirm the pick", "feature_id": feature_id, "kind": "feature"})
+            _create(client, "/stories", story_payload("Confirm the pick", feature_id))
         )
         for story_id in (first_id, second_id):
             client.post(

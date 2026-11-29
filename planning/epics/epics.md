@@ -9,7 +9,6 @@
 - [x] **E9 Flow and priority**
 - [x] **E10 Governance and evidence**
 - [x] **E11 Portfolio investment**
-- [ ] **E12 Engine and packaging**
 - [ ] **E13 Planning assistants**
 - [ ] **E14 Database adapters**
 - [ ] **E15 Auth extension**

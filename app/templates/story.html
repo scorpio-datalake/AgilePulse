@@ -13,15 +13,24 @@
     <p class="error">{{ error }}</p>
   {% endif %}
   <form method="post" action="/stories/{{ story.id }}">
-    <label>Name <input name="name" value="{{ story.name }}"></label>
-    <label>Kind
-      <select name="kind">
+    <label class="form-label">Name <input class="form-control" name="name" value="{{ story.name }}"></label>
+    <label class="form-label">Description
+      <textarea class="form-control" name="description" rows="3" required>{{ story.description }}</textarea>
+    </label>
+    <label class="form-label">Kind
+      <select class="form-select" name="kind">
         {% for value, label in [("feature", "Feature"), ("platform", "Platform"), ("prototype", "Prototype"), ("experiment", "Experiment")] %}
           <option value="{{ value }}"{% if story.kind == value %} selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </label>
-    <button type="submit">Save story</button>
+    <label class="form-label">Developer notes
+      <textarea class="form-control" name="developer_notes" rows="3">{{ story.developer_notes }}</textarea>
+    </label>
+    <label class="form-label">Test cases
+      <textarea class="form-control" name="test_cases" rows="3">{{ story.test_cases }}</textarea>
+    </label>
+    <button class="btn btn-primary" type="submit">Save story</button>
   </form>
   {% set work = story %}
   {% set work_root = "stories" %}

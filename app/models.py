@@ -238,6 +238,15 @@ class Story(Base):
     feature_id: Mapped[int] = mapped_column(ForeignKey("features.id"), nullable=False)
     team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id"))
     name: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=text("''")
+    )
+    developer_notes: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=text("''")
+    )
+    test_cases: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=text("''")
+    )
     kind: Mapped[str] = mapped_column(
         Text, nullable=False, default="feature", server_default=text("'feature'")
     )
@@ -656,6 +665,109 @@ class WorkshopParticipant(Base):
     organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), nullable=False)
     workshop_id: Mapped[int] = mapped_column(ForeignKey("workshops.id"), nullable=False)
     person_id: Mapped[int] = mapped_column(ForeignKey("people.id"), nullable=False)
+
+
+class EvidenceSession(Base):
+    __tablename__ = "evidence_sessions"
+    __table_args__ = (
+        CheckConstraint("kind IN ('boundary', 'extra')", name="evidence_sessions_kind"),
+        CheckConstraint(
+            "(kind = 'boundary' AND iteration_id IS NOT NULL) "
+            "OR (kind = 'extra' AND iteration_id IS NULL)",
+            name="evidence_sessions_boundary",
+        ),
+        UniqueConstraint("iteration_id", name="evidence_sessions_iteration"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    delivery_group_id: Mapped[int] = mapped_column(ForeignKey("delivery_groups.id"), nullable=False)
+    iteration_id: Mapped[int | None] = mapped_column(ForeignKey("iterations.id"))
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    opened_on: Mapped[str] = mapped_column(Text, nullable=False)
+    closed_on: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=text("''")
+    )
+    facilitator_person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"))
+
+
+class EvidenceObservation(Base):
+    __tablename__ = "evidence_observations"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('metric', 'customer', 'demo')",
+            name="evidence_observations_kind",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    session_id: Mapped[int] = mapped_column(ForeignKey("evidence_sessions.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class EvidenceChoice(Base):
+    __tablename__ = "evidence_choices"
+    __table_args__ = (
+        CheckConstraint(
+            "choice IN ('continue', 'drop', 'reshape', 'resize')",
+            name="evidence_choices_choice",
+        ),
+        CheckConstraint(
+            "target_kind IN ('feature', 'story', 'outcome', 'capacity')",
+            name="evidence_choices_target",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    session_id: Mapped[int] = mapped_column(ForeignKey("evidence_sessions.id"), nullable=False)
+    choice: Mapped[str] = mapped_column(Text, nullable=False)
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    target_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    target_id: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class EvidenceLearningLink(Base):
+    __tablename__ = "evidence_learning_links"
+    __table_args__ = (
+        UniqueConstraint("session_id", "promoted_learning_id", name="evidence_learning_once"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    session_id: Mapped[int] = mapped_column(ForeignKey("evidence_sessions.id"), nullable=False)
+    promoted_learning_id: Mapped[int] = mapped_column(
+        ForeignKey("promoted_learnings.id"), nullable=False
+    )
+
+
+class AssistantDraft(Base):
+    __tablename__ = "assistant_drafts"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('dependency', 'split', 'priority', 'risk', 'wip')",
+            name="assistant_drafts_kind",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'accepted', 'rejected')",
+            name="assistant_drafts_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    subject_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    subject_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default="pending", server_default=text("'pending'")
+    )
+    agent_name: Mapped[str] = mapped_column(Text, nullable=False)
+    return_path: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class WorkshopAllocation(Base):

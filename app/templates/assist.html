@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block body %}
+  <header class="record-header">
+    <p class="record-type">Planning assistant</p>
+    {% include "breadcrumb.html" %}
+    <h1>{{ title }}</h1>
+  </header>
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+  <section class="card">
+    <h2>Drafts</h2>
+    <p>A person accepts or rejects each draft. The helper does not approve Define, complete Check, or decide Ship.</p>
+    {% if drafts %}
+      <ul>
+        {% for draft in drafts %}
+          <li class="draft">{{ draft.agent_name }} {{ draft.body }}
+            {% if draft.status == "pending" %}
+              <form method="post" action="/assistant-drafts/{{ draft.id }}/accept">
+                <button class="btn btn-primary" type="submit">Accept</button>
+              </form>
+              <form method="post" action="/assistant-drafts/{{ draft.id }}/reject">
+                <button type="submit">Reject</button>
+              </form>
+            {% else %}
+              <span>{{ draft.status }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if mode == "cycle" %}
+      <form method="post" action="/cycles/{{ subject_id }}/assist/dependency">
+        <button type="submit">Draft a dependency</button>
+      </form>
+      <form method="post" action="/cycles/{{ subject_id }}/assist/risk">
+        <button type="submit">Draft a risk</button>
+      </form>
+      <form method="post" action="/cycles/{{ subject_id }}/assist/wip">
+        <label>Team
+          <select name="team_id">
+            {% for team in teams %}
+              <option value="{{ team.id }}">{{ team.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">Draft a work-in-progress warning</button>
+      </form>
+    {% elif mode == "initiative" %}
+      <form method="post" action="/initiatives/{{ subject_id }}/assist/split">
+        <button type="submit">Draft a split</button>
+      </form>
+    {% else %}
+      <form method="post" action="/features/{{ subject_id }}/assist/priority">
+        <button type="submit">Draft priority inputs</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}
