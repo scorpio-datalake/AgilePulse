@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-navbar-position="vertical">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgilePulse</title>
+  <link rel="stylesheet" href="/static/tabler.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js"></script>
+  <script src="/static/tabler.min.js"></script>
+  <script defer src="/static/alpine.min.js"></script>
+  <script>
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-bs-theme", theme);
+      document.querySelectorAll(".theme-toggle").forEach(function (button) {
+        var dark = theme === "dark";
+        button.textContent = dark ? "Light mode" : "Dark mode";
+        button.setAttribute("aria-pressed", dark ? "true" : "false");
+      });
+    }
+    function toggleTheme() {
+      var next = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+      try { localStorage.setItem("theme", next); } catch (error) {}
+      applyTheme(next);
+    }
+    function applySidebar(state) {
+      var folded = state === "folded";
+      document.documentElement.setAttribute("data-bs-sidebar", folded ? "folded" : "expanded");
+      var aside = document.querySelector(".navbar-vertical");
+      if (aside) aside.classList.toggle("navbar-folded", folded);
+    }
+    function toggleSidebar() {
+      var next = document.documentElement.getAttribute("data-bs-sidebar") === "folded" ? "expanded" : "folded";
+      try { localStorage.setItem("sidebar", next); } catch (error) {}
+      applySidebar(next);
+    }
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem("theme"); } catch (error) {}
+      var theme = stored === "dark" || stored === "light"
+        ? stored
+        : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-bs-theme", theme);
+      var sidebar = null;
+      try { sidebar = localStorage.getItem("sidebar"); } catch (error) {}
+      if (sidebar === "folded" || sidebar === "expanded") {
+        document.documentElement.setAttribute("data-bs-sidebar", sidebar);
+      }
+      document.addEventListener("DOMContentLoaded", function () {
+        applyTheme(theme);
+        if (sidebar === "folded" || sidebar === "expanded") applySidebar(sidebar);
+      });
+    })();
+  </script>
+</head>
+<body>
+  
+    <div class="page">
+      <aside class="navbar navbar-vertical navbar-expand-lg">
+  <div class="container-fluid">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Toggle sidebar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <h1 class="navbar-brand">
+      <a href="/">
+        <img class="site-mark site-logo-light" src="/static/logos/mark.png" alt="">
+        <img class="site-mark site-logo-dark" src="/static/logos/mark-dark.png" alt="">
+        <span class="site-name">AgilePulse</span>
+      </a>
+    </h1>
+    <div class="collapse navbar-collapse" id="sidebar-menu">
+      <nav class="sidebar" aria-label="Sidebar">
+        <p class="nav-kind">Workspace</p>
+        <div class="nav-places">
+          <a href="/">Home</a>
+        </div>
+        <p class="nav-kind">Portfolio</p>
+        <p class="nav-hint">Value streams</p>
+        
+          <ul>
+            
+              <li>
+                <a href="/portfolios/1">Supply chain</a>
+                
+                  <ul>
+                    
+                      <li>
+                        <a href="/value-streams/1">Warehouse fulfillment</a>
+                        
+                          <ul>
+                            
+                              <li>
+                                <a href="/delivery-groups/1">Optimization of the warehouse</a>
+                                
+                                  <ul>
+                                    
+                                      <li>
+                                        <a href="/teams/1">Build crew</a>
+                                      </li>
+                                    
+                                      <li>
+                                        <a href="/teams/2">Model crew</a>
+                                      </li>
+                                    
+                                  </ul>
+                                
+                              </li>
+                            
+                          </ul>
+                        
+                      </li>
+                    
+                  </ul>
+                
+              </li>
+            
+          </ul>
+        
+        <p class="nav-kind">Program</p>
+        
+          <ul class="nav-work">
+            
+              <li>
+                <a href="/cycles/1">Discovery of the AI models</a>
+              </li>
+            
+              <li>
+                <a href="/cycles/2">Warehouse pick optimization</a>
+              </li>
+            
+              <li>
+                <a href="/cycles/3">Earlier pick weeks</a>
+              </li>
+            
+          </ul>
+        
+        <p class="nav-kind">Team</p>
+        
+          <ul class="nav-work">
+            
+              <li>
+                <a href="/iterations/5">Sprint 4</a>
+                <span class="count">6</span>
+              </li>
+            
+              <li>
+                <a href="/iterations/4">Sprint 3</a>
+                <span class="count">0</span>
+              </li>
+            
+              <li>
+                <a href="/iterations/8">Label week</a>
+                <span class="count">3</span>
+              </li>
+            
+              <li>
+                <a href="/iterations/3">Sprint 2</a>
+                <span class="count">0</span>
+              </li>
+            
+              <li>
+                <a href="/iterations/7">Route week</a>
+                <span class="count">8</span>
+              </li>
+            
+              <li>
+                <a href="/iterations/6">Bin week</a>
+                <span class="count">5</span>
+              </li>
+            
+              <li>
+                <a href="/iterations/2">Picker week</a>
+                <span class="count">3</span>
+              </li>
+            
+              <li>
+                <a href="/iterations/1">Sprint 1</a>
+                <span class="count">6</span>
+              </li>
+            
+          </ul>
+          
+            <p class="nav-hint">Velocity score 3</p>
+          
+        
+        <p class="nav-kind">People and admin</p>
+        <div class="nav-places">
+          <a href="/people">People</a>
+        </div>
+      </nav>
+    </div>
+  </div>
+</aside>
+      <div class="page-wrapper">
+        <header class="navbar navbar-expand-md d-print-none border-bottom">
+          <div class="container-fluid">
+            <button class="btn btn-ghost-secondary" type="button" onclick="toggleSidebar()" aria-label="Collapse sidebar">Menu</button>
+            <div class="d-flex flex-grow-1 align-items-center gap-2 ms-2">
+              
+            </div>
+            <button class="btn btn-ghost-secondary theme-toggle" type="button" onclick="toggleTheme()">Dark mode</button>
+          </div>
+        </header>
+        <div class="page-body">
+          <div class="container-fluid">
+  
+            
+  <header class="record-header">
+    <p class="record-type">Story</p>
+    <nav aria-label="Breadcrumb">
+  
+    
+      <a href="/portfolios/1">Supply chain</a>
+    
+  
+    
+      <a href="/value-streams/1">Warehouse fulfillment</a>
+    
+  
+    
+      <a href="/goals/1">Fewer walking miles</a>
+    
+  
+    
+      <a href="/initiatives/1">Slot the picks</a>
+    
+  
+    
+      <a href="/features/2">Aisle map</a>
+    
+  
+    
+      <span>QA Testing for this feature.</span>
+    
+  
+</nav>
+    <h1>QA Testing for this feature.</h1>
+    <p>Feature</p>
+    
+      <p>Estimate: XS is 1</p>
+    
+  </header>
+  
+  <form method="post" action="/stories/21">
+    <label class="form-label">Name <input class="form-control" name="name" value="QA Testing for this feature."></label>
+    <label class="form-label">Description
+      <textarea class="form-control" name="description" rows="3" required>QA Testing for this feature..</textarea>
+    </label>
+    <label class="form-label">Kind
+      <select class="form-select" name="kind">
+        
+          <option value="feature" selected>Feature</option>
+        
+          <option value="platform">Platform</option>
+        
+          <option value="prototype">Prototype</option>
+        
+          <option value="experiment">Experiment</option>
+        
+      </select>
+    </label>
+    <label class="form-label">Developer notes
+      <textarea class="form-control" name="developer_notes" rows="3"></textarea>
+    </label>
+    <label class="form-label">Test cases
+      <textarea class="form-control" name="test_cases" rows="3"></textarea>
+    </label>
+    <button class="btn btn-primary" type="submit">Save story</button>
+  </form>
+  
+  
+  <h2>Stage</h2>
+<p class="stage">Discover</p>
+
+<form method="post" action="/stories/21/stage">
+  <label>Stage
+    <select name="stage">
+      
+        <option value="Discover" selected>Discover</option>
+      
+        <option value="Define">Define</option>
+      
+        <option value="Build">Build</option>
+      
+        <option value="Check">Check</option>
+      
+        <option value="Ship">Ship</option>
+      
+    </select>
+  </label>
+  <label>Person
+    <select name="person_id">
+      
+        <option value="1">Admin</option>
+      
+        <option value="8">dev1</option>
+      
+        <option value="9">dev2</option>
+      
+        <option value="10">dev3</option>
+      
+        <option value="3">fac1</option>
+      
+        <option value="16">mle1</option>
+      
+        <option value="17">mle2</option>
+      
+        <option value="4">pm1</option>
+      
+        <option value="6">po1</option>
+      
+        <option value="15">ps1</option>
+      
+        <option value="7">sm1</option>
+      
+        <option value="14">sr2</option>
+      
+        <option value="13">sre1</option>
+      
+        <option value="2">stream1</option>
+      
+        <option value="11">test1</option>
+      
+        <option value="12">test2</option>
+      
+        <option value="5">wh1</option>
+      
+    </select>
+  </label>
+  <button type="submit">Save stage</button>
+</form>
+
+<p><a href="/stories/21/evidence">Evidence</a></p>
+<form method="post" action="/stories/21/approval">
+  <label>Approve as
+    <select name="person_id">
+      
+        <option value="1">Admin</option>
+      
+        <option value="8">dev1</option>
+      
+        <option value="9">dev2</option>
+      
+        <option value="10">dev3</option>
+      
+        <option value="3">fac1</option>
+      
+        <option value="16">mle1</option>
+      
+        <option value="17">mle2</option>
+      
+        <option value="4">pm1</option>
+      
+        <option value="6">po1</option>
+      
+        <option value="15">ps1</option>
+      
+        <option value="7">sm1</option>
+      
+        <option value="14">sr2</option>
+      
+        <option value="13">sre1</option>
+      
+        <option value="2">stream1</option>
+      
+        <option value="11">test1</option>
+      
+        <option value="12">test2</option>
+      
+        <option value="5">wh1</option>
+      
+    </select>
+  </label>
+  <button type="submit">Approve definition</button>
+</form>
+
+<h2>Done list</h2>
+<form method="post" action="/stories/21/done-list">
+  
+    <label>
+      <input type="checkbox" name="integrated" value="1">
+      Integrated with the product
+    </label>
+  
+    <label>
+      <input type="checkbox" name="acceptance" value="1">
+      Acceptance criteria met
+    </label>
+  
+    <label>
+      <input type="checkbox" name="dependency" value="1">
+      No open dependency without an owner
+    </label>
+  
+  <button type="submit">Save done list</button>
+</form>
+
+  <form method="post" action="/stories/21/production">
+    <label>Changes production
+      <select name="changes_production">
+        <option value="0" selected>No</option>
+        <option value="1">Yes</option>
+      </select>
+    </label>
+    <button type="submit">Save path flags</button>
+  </form>
+
+<h2>Acceptance criteria</h2>
+<p class="text-secondary">These four lines are the check a person runs. The story is done only when every line is true.</p>
+
+  <p>Done when QA Testing for this feature.. It passes when A person can see the result and agree it matches the story.. Checked on One example of this story.. Checked before the story is called done..</p>
+
+<form method="post" action="/stories/21/criteria">
+  <label class="form-label">What we check
+    <input class="form-control" name="measure_name" value="QA Testing for this feature." placeholder="The tote shows Closed before the picker leaves the slot">
+  </label>
+  <label class="form-label">It passes when
+    <input class="form-control" name="threshold" value="A person can see the result and agree it matches the story." placeholder="Closed is on screen, and the tote will not take another item">
+  </label>
+  <label class="form-label">Checked on
+    <input class="form-control" name="dataset_label" value="One example of this story." placeholder="One completed pick in a test aisle">
+  </label>
+  <label class="form-label">Time limit
+    <input class="form-control" name="latency_target" value="Checked before the story is called done." placeholder="Shown before the picker walks to the next bin">
+  </label>
+  <button class="btn btn-primary" type="submit">Save acceptance criteria</button>
+</form>
+<p class="criterion">QA Testing for this feature. A person can see the result and agree it matches the story. One example of this story. Checked before the story is called done.</p>
+<h2>Agent note</h2>
+<p class="text-secondary">This is not a scaled-agile role, and it does not run an agent. Use it only to write down that a software agent changed this story. The note appears on the evidence page next to changes a person made.</p>
+<form method="post" action="/stories/21/agent-action">
+  <label class="form-label">What the agent did
+    <input class="form-control" name="action" placeholder="Moved the story to Check">
+  </label>
+  <label class="form-label">Agent name
+    <input class="form-control" name="actor_name" placeholder="picker-agent">
+  </label>
+  <label class="form-label">Before the change
+    <input class="form-control" name="before_text" placeholder="Discover">
+  </label>
+  <label class="form-label">After the change
+    <input class="form-control" name="after_text" placeholder="Check">
+  </label>
+  <button class="btn btn-outline-secondary" type="submit">Save agent note</button>
+</form>
+  <h2>Estimate</h2>
+  
+    <p>The team's method decides what is stored. T-shirt stores the team's number for the size. Points stores the number you type.</p>
+    <form method="post" action="/stories/21/estimate">
+      <label>Team
+        <select name="team_id">
+          
+            <option value="1" selected>Optimization of the warehouse / Build crew (tshirt)</option>
+          
+            <option value="2">Optimization of the warehouse / Model crew (tshirt)</option>
+          
+        </select>
+      </label>
+      <label>T-shirt size
+        <select name="label">
+          
+            <option value="XS" selected>XS</option>
+          
+            <option value="S">S</option>
+          
+            <option value="M">M</option>
+          
+            <option value="L">L</option>
+          
+            <option value="XL">XL</option>
+          
+        </select>
+      </label>
+      <label>Points <input name="points" value=""></label>
+      <button type="submit">Save estimate</button>
+    </form>
+  
+
+  
+          </div>
+        </div>
+      </div>
+    </div>
+  
+</body>
+</html>

@@ -42,4 +42,30 @@ Each helper can be run against fixture data with a fake model client. A person a
 
 ## Stories
 
-Stories for this epic will be added in this file when the epic leaves future scope. Each story that stores a row uses a SQLAlchemy model. Each story that accepts a request body uses a Pydantic model.
+Check a box when that story can be exercised on localhost. Order is the build order. A later story can assume the earlier ones exist.
+
+The helper in these stories is a local function with a fixed name, `planning-assistant`. It does not call a model and it does not open a network connection. A person accepts or rejects each draft. A rejected draft is deleted. An accepted draft is written through the same store methods a person already uses, and the evidence log records actor kind agent and the name `planning-assistant`.
+
+- [x] **13.1 Dependency draft.** On a planning cycle with two teams and a feature, the helper drafts a dependency from one team to the other. Nothing is stored as a dependency until a person accepts it. Rejecting the draft leaves the cycle dependencies unchanged.
+
+  Done when: draft a dependency, reject it, and see it absent from the cycle. Draft one and accept it, and see it on the cycle.
+
+- [x] **13.2 Feature split.** On an initiative, the helper drafts one feature and one platform item. Accepting creates both. Rejecting creates neither.
+
+  Done when: accept a split of an initiative and see both names on the initiative page.
+
+- [x] **13.3 Priority inputs.** On a feature, the helper drafts value, urgency, risk, and size. Those numbers are stored only after a person accepts the draft.
+
+  Done when: accept the draft and read the same numbers on the feature, with `planning-assistant` on the evidence page.
+
+- [x] **13.4 Risk from a promoted learning.** The helper drafts a risk whose text comes from a promoted learning. It does not read a private retro note. Accepting stores the risk on the cycle.
+
+  Done when: the draft contains the promoted statement and does not contain the private retro text. After accept, the cycle lists the risk.
+
+- [x] **13.5 Work-in-progress warning.** The helper drafts a warning when a team's stories in Build reach the limit that team set. Inside the limit, it refuses to draft. Accepting writes an evidence row on a story that is in Build. It does not move the story.
+
+  Done when: with one story in Build and a limit of 1, read the warning. Accept it and see `planning-assistant` on that story's evidence page.
+
+- [x] **13.6 Assistant test.** An automated test boots the app against a temporary SQLite file, signs in through the test client, and walks one accepted draft and one rejected draft. Only the accepted draft is stored, and the evidence page names the agent. It does not open a browser and it does not call a network service.
+
+  Done when: the suite passes that test on a clean machine with only the local process and a temp file.

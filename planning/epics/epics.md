@@ -5,11 +5,11 @@
 - [x] **E5 Delivery path**
 - [x] **E6 Cycle alignment**
 - [x] **E7 Team execution**
-- [ ] **E8 Evidence review**
+- [x] **E8 Evidence review**
 - [x] **E9 Flow and priority**
 - [x] **E10 Governance and evidence**
 - [x] **E11 Portfolio investment**
-- [ ] **E13 Planning assistants**
+- [x] **E13 Planning assistants**
 - [ ] **E14 Database adapters**
 - [ ] **E15 Auth extension**
 - [ ] **E16 Optional coordination**

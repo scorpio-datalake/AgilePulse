@@ -293,6 +293,10 @@ def test_planning_assistants(tmp_path: Path):
         assert "accepted a planning draft" in evidence.text
         assert "Suggested priority for Pick path:" in evidence.text
         assert "Model crew supplies what Build crew needs for Pick path." not in evidence.text
+        kept_dependency = _create(client, f"/cycles/{cycle_id}/assist/dependency", {})
+        dependency_id = re.search(r"/assistant-drafts/(\d+)/accept", client.get(kept_dependency).text).group(1)
+        client.post(f"/assistant-drafts/{dependency_id}/accept", follow_redirects=True)
+        assert "Model crew supplies what Build crew needs for Pick path." in client.get(f"/cycles/{cycle_id}").text
 
         risk = client.post(f"/cycles/{cycle_id}/assist/risk", follow_redirects=True)
         assert "Suggested risk from a promoted learning: Share the aisle label with the group." in risk.text

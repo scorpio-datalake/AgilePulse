@@ -118,3 +118,15 @@ The tables above do not draw that boundary:
 - An iteration hangs off a team.
 
 The link from a project to the delivery group is not decided. This diagram records the boundary. It does not add a project table. The app still stores one cycle on the group, one feature list on the stream, and one iteration on the team.
+
+## Evidence review and planning drafts
+
+These tables were added with the evidence-review session and the planning assistant.
+
+| Table | Links |
+| --- | --- |
+| evidence_sessions | `delivery_group_id` to delivery_groups. `iteration_id` to iterations for a boundary review, empty for an extra review. One boundary review per iteration. `facilitator_person_id` to people when the facilitator seat is filled. |
+| evidence_observations | `session_id` to evidence_sessions. Kind is metric, customer, or demo. |
+| evidence_choices | `session_id` to evidence_sessions. `target_kind` and `target_id` point at a feature, a story, an outcome, or a capacity note. |
+| evidence_learning_links | `session_id` to evidence_sessions. `promoted_learning_id` to promoted_learnings. A retro note has no link here. |
+| assistant_drafts | A pending, accepted, or rejected draft. `subject_kind` and `subject_id` point at the cycle, initiative, or feature the draft was made for. |
