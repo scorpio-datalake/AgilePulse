@@ -2,7 +2,47 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from tests.test_work import _client, _create, _record_id, _sign_in, story_payload
+from app.db import ADMIN_PASSWORD, ADMIN_USERNAME
+from app.main import create_app
+from app.settings import Settings
+
+
+def story_payload(name: str, feature_id, kind: str = "feature") -> dict:
+    return {
+        "name": name,
+        "feature_id": feature_id,
+        "kind": kind,
+        "description": f"{name}. A person can see the result.",
+        "developer_notes": "",
+        "test_cases": "",
+        "measure_name": name,
+        "threshold": "A person agrees the result matches the story.",
+        "dataset_label": "One example of this story.",
+        "latency_target": "Checked before the story is called done.",
+    }
+
+
+def _client(path: Path) -> TestClient:
+    return TestClient(create_app(Settings(database_path=path, session_secret="test-session-secret")))
+
+
+def _sign_in(client: TestClient) -> None:
+    response = client.post(
+        "/sign-in",
+        data={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+
+def _create(client: TestClient, path: str, data: dict) -> str:
+    response = client.post(path, data=data, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    return response.headers["location"]
+
+
+def _record_id(location: str) -> str:
+    return location.rstrip("/").rsplit("/", 1)[-1]
 
 
 def test_work_item_page(tmp_path: Path):
