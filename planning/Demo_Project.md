@@ -20,7 +20,7 @@ Developer, tester, SRE, MLE, warehouse manager, and production support are jobs.
 ## What you are testing
 
 1. Sign in as `admin` / `admin`.
-2. Create the portfolio, the value stream, the delivery group, and both teams, in that order.
+2. Create the portfolio, the value stream, the delivery group, and both teams, in that order. On **Warehouse fulfillment**, type **Optimization of the warehouse** under **Delivery groups** and click **Add delivery group**. The card says "No delivery group yet." until that save.
 3. Add each person by the name in the roster.
 4. Add the memberships.
 5. Assign each role on the page named in the roster.
@@ -123,8 +123,8 @@ You can create and edit:
 
 ## What you are testing
 
-1. Open **Warehouse fulfillment**. Under **Goals**, click **Add goal** with the name left blank. The page says "A name is required."
-2. Add the goal **Fewer walking miles**. Open it, change the name, click **Save goal**, reload, and see the new name. Go back to the value stream and see that goal in the list.
+1. Open **Warehouse fulfillment**. Under **Goals**, the card says "No goal yet." Click **Add goal** with the name left blank. The page says "A name is required."
+2. Type **Fewer walking miles** and click **Add goal**. Open it, change the name, click **Save goal**, reload, and see the new name. Go back to the value stream and see that goal in the list.
 3. On the goal, add the initiative **Slot the picks**. The page says **Proposed**. Leave the name blank and click **Save initiative**. The page says "A name is required."
 4. Set State to **Shaping** and click **Save state**. Reload. The page still says **Shaping**. The goal lists this initiative with that state.
 5. On the initiative, add **Pick path** with kind Feature, **Aisle map** with kind Platform, and **Which aisle first** with kind Experiment. Reload the initiative. All three names are listed with those kinds.

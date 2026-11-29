@@ -10,13 +10,6 @@
         <p class="record-type">Value stream</p>
         <h1 class="mb-0">{{ stream.name }}</h1>
       </div>
-      {% if not groups %}
-        <form class="inline-form" method="post" action="/delivery-groups">
-          <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
-          <label class="form-label">Name <input class="form-control" name="name"></label>
-          <button class="btn btn-primary" type="submit">Add delivery group</button>
-        </form>
-      {% endif %}
     </div>
   </header>
   {% if error %}
@@ -34,14 +27,14 @@
                 <a class="list-group-item list-group-item-action" href="/delivery-groups/{{ group.id }}">{{ group.name }}</a>
               {% endfor %}
             </div>
-            <form method="post" action="/delivery-groups">
-              <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
-              <label class="form-label">Name <input class="form-control" name="name"></label>
-              <button class="btn btn-outline-primary" type="submit">Add delivery group</button>
-            </form>
           {% else %}
-            <p class="text-secondary mb-0">No delivery group yet. Add one from the header.</p>
+            <p class="text-secondary">No delivery group yet.</p>
           {% endif %}
+          <form method="post" action="/delivery-groups">
+            <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
+            <label class="form-label">Name <input class="form-control" name="name"></label>
+            <button class="btn {% if groups %}btn-outline-primary{% else %}btn-primary{% endif %}" type="submit">Add delivery group</button>
+          </form>
         </div>
       </div>
 
@@ -54,11 +47,13 @@
                 <a class="list-group-item list-group-item-action" href="/goals/{{ goal.id }}">{{ goal.name }}</a>
               {% endfor %}
             </div>
+          {% else %}
+            <p class="text-secondary">No goal yet.</p>
           {% endif %}
           <form method="post" action="/goals">
             <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
             <label class="form-label">Name <input class="form-control" name="name"></label>
-            <button class="btn btn-outline-primary" type="submit">Add goal</button>
+            <button class="btn {% if goals is defined and goals %}btn-outline-primary{% elif groups %}btn-primary{% else %}btn-outline-primary{% endif %}" type="submit">Add goal</button>
           </form>
         </div>
       </div>

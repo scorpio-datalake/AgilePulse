@@ -61,13 +61,13 @@ A product owner, product manager, scrum master, or developer does not get **Add 
 
 Open **Warehouse fulfillment**.
 
-1. **Add delivery group** **Optimization of the warehouse**.
+1. Under **Delivery groups**, type **Optimization of the warehouse** and click **Add delivery group**. The card says "No delivery group yet." until that save.
 2. On that group, **Add team** **Build crew**.
 3. Add a second team, **Model crew**.
 
 Open **Checkout experience**.
 
-1. Add delivery group **Lane redesign**.
+1. Under **Delivery groups**, type **Lane redesign** and click **Add delivery group**.
 2. Add team **Checkout crew**.
 
 ### 3. People and seats
@@ -91,7 +91,7 @@ The team **Board** stays at 0 until a story is estimated for that team. The deli
 
 Open **Warehouse fulfillment**.
 
-1. **Add goal** **Fewer walking miles**.
+1. Under **Goals**, the card says "No goal yet." Type **Fewer walking miles** and click **Add goal**.
 2. On that goal, **Add initiative** **Slot the picks**. Set the state to **Active** and **Save state**.
 3. Add a second initiative, **Choose the pick model**, and set it to **Active**.
 4. On **Slot the picks**, add three features:
