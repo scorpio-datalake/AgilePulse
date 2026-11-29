@@ -23,11 +23,19 @@ def test_page_shell_says_the_app_is_up(tmp_path: Path):
         assert "AgilePulse is up." in response.text
         assert 'src="/static/htmx.min.js"' in response.text
         assert 'src="/static/alpine.min.js"' in response.text
+        assert 'href="/static/tabler.min.css"' in response.text
+        assert 'src="/static/tabler.min.js"' in response.text
         assert "Static shell" not in response.text
         assert 'href="/static/app.css"' in response.text
         stylesheet = client.get("/static/app.css")
         assert stylesheet.status_code == 200
-        assert "--brand:" in stylesheet.text
+        assert 'a[aria-current="page"]' in stylesheet.text
+        tabler_css = client.get("/static/tabler.min.css")
+        tabler_js = client.get("/static/tabler.min.js")
+        assert tabler_css.status_code == 200
+        assert tabler_js.status_code == 200
+        assert "Tabler" in tabler_css.text
+        assert "Tabler" in tabler_js.text
         htmx = client.get("/static/htmx.min.js")
         alpine = client.get("/static/alpine.min.js")
         assert htmx.status_code == 200

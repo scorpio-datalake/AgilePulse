@@ -1,116 +1,167 @@
 {% extends "base.html" %}
+{% block toolbar %}
+  {% include "breadcrumb.html" %}
+  <span class="badge bg-blue-lt">Value stream</span>
+{% endblock %}
 {% block body %}
   <header class="record-header">
-    <p class="record-type">Value stream</p>
-    {% include "breadcrumb.html" %}
-    <h1>{{ stream.name }}</h1>
-    {% if not groups %}
-      <form method="post" action="/delivery-groups">
-        <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
-        <label>Name <input name="name"></label>
-        <button class="primary" type="submit">Add delivery group</button>
-      </form>
-    {% endif %}
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+      <div>
+        <p class="record-type">Value stream</p>
+        <h1 class="mb-0">{{ stream.name }}</h1>
+      </div>
+      {% if not groups %}
+        <form class="inline-form" method="post" action="/delivery-groups">
+          <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
+          <label class="form-label">Name <input class="form-control" name="name"></label>
+          <button class="btn btn-primary" type="submit">Add delivery group</button>
+        </form>
+      {% endif %}
+    </div>
   </header>
   {% if error %}
-    <p class="error">{{ error }}</p>
+    <p class="error alert alert-danger">{{ error }}</p>
   {% endif %}
-  <form method="post" action="/value-streams/{{ stream.id }}">
-    <label>Name <input name="name" value="{{ stream.name }}"></label>
-    <button type="submit">Save value stream</button>
-  </form>
-  <h2>Delivery groups</h2>
-  {% if groups %}
-    <ul>
-      {% for group in groups %}
-        <li><a href="/delivery-groups/{{ group.id }}">{{ group.name }}</a></li>
-      {% endfor %}
-    </ul>
-    <form method="post" action="/delivery-groups">
-      <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
-      <label>Name <input name="name"></label>
-      <button type="submit">Add delivery group</button>
-    </form>
-  {% endif %}
-  <h2>Goals</h2>
-  {% if goals is defined and goals %}
-    <ul>
-      {% for goal in goals %}
-        <li><a href="/goals/{{ goal.id }}">{{ goal.name }}</a></li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-  <form method="post" action="/goals">
-    <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
-    <label>Name <input name="name"></label>
-    <button type="submit">Add goal</button>
-  </form>
-  <h2>Guardrail</h2>
-  {% if guardrail %}
-    <p class="guardrail">{{ guardrail.kind }} {{ guardrail.amount }}</p>
-  {% endif %}
-  <form method="post" action="/guardrails">
-    <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
-    <label>Kind
-      <select name="kind">
-        <option value="capacity"{% if guardrail and guardrail.kind == "capacity" %} selected{% endif %}>Capacity</option>
-        <option value="budget"{% if guardrail and guardrail.kind == "budget" %} selected{% endif %}>Budget</option>
-      </select>
-    </label>
-    <label>Most initiatives <input name="amount" inputmode="numeric" value="{{ guardrail.amount if guardrail else '' }}"></label>
-    <button type="submit">Save guardrail</button>
-  </form>
-  <h2>Workshop</h2>
-  {% for workshop in workshops %}
-    <article class="workshop">
-      <p class="recommendation">{{ workshop.recommendation }}</p>
-      <ul>
-        {% for person in workshop.participants %}
-          <li class="participant">{{ person.name }}</li>
-        {% endfor %}
-      </ul>
-      <ul>
-        {% for allocation in workshop.allocations %}
-          <li class="allocation">{{ allocation.name }} {{ allocation.amount }}</li>
-        {% endfor %}
-      </ul>
-    </article>
-  {% endfor %}
-  <form method="post" action="/workshops">
-    <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
-    <fieldset class="checks">
-      <legend>Participants</legend>
-      {% for person in people %}
-        <label>
-          <input type="checkbox" name="person_id" value="{{ person.id }}">
-          {{ person.name }}
-        </label>
-      {% endfor %}
-    </fieldset>
-    <fieldset>
-      <legend>Allocations</legend>
-      {% for initiative in initiatives %}
-        <label>{{ initiative.name }}
-          <input type="hidden" name="initiative_id" value="{{ initiative.id }}">
-          <input name="amount" inputmode="numeric">
-        </label>
-      {% endfor %}
-    </fieldset>
-    <label>Recommendation <input name="recommendation"></label>
-    <button type="submit">Save workshop</button>
-  </form>
-  <h2>Stream owner</h2>
-  <table class="seats">
-    <thead>
-      <tr><th>Person</th><th>Seat</th></tr>
-    </thead>
-    <tbody>
-      {% for assignment in assignments %}
-        <tr>
-          <td>{{ assignment.name }}</td>
-          <td>{{ assignment.label }}: {{ assignment.name }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+
+  <div class="row row-cards">
+    <div class="col-lg-7">
+      <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title">Delivery groups</h2></div>
+        <div class="card-body">
+          {% if groups %}
+            <div class="list-group list-group-flush mb-3">
+              {% for group in groups %}
+                <a class="list-group-item list-group-item-action" href="/delivery-groups/{{ group.id }}">{{ group.name }}</a>
+              {% endfor %}
+            </div>
+            <form method="post" action="/delivery-groups">
+              <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
+              <label class="form-label">Name <input class="form-control" name="name"></label>
+              <button class="btn btn-outline-primary" type="submit">Add delivery group</button>
+            </form>
+          {% else %}
+            <p class="text-secondary mb-0">No delivery group yet. Add one from the header.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title">Goals</h2></div>
+        <div class="card-body">
+          {% if goals is defined and goals %}
+            <div class="list-group list-group-flush mb-3">
+              {% for goal in goals %}
+                <a class="list-group-item list-group-item-action" href="/goals/{{ goal.id }}">{{ goal.name }}</a>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <form method="post" action="/goals">
+            <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
+            <label class="form-label">Name <input class="form-control" name="name"></label>
+            <button class="btn btn-outline-primary" type="submit">Add goal</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title">Guardrail</h2></div>
+        <div class="card-body">
+          {% if guardrail %}
+            <p class="guardrail">{{ guardrail.kind }} {{ guardrail.amount }}</p>
+          {% endif %}
+          <form method="post" action="/guardrails">
+            <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
+            <label class="form-label">Kind
+              <select class="form-select" name="kind">
+                <option value="capacity"{% if guardrail and guardrail.kind == "capacity" %} selected{% endif %}>Capacity</option>
+                <option value="budget"{% if guardrail and guardrail.kind == "budget" %} selected{% endif %}>Budget</option>
+              </select>
+            </label>
+            <label class="form-label">Most initiatives <input class="form-control" name="amount" inputmode="numeric" value="{{ guardrail.amount if guardrail else '' }}"></label>
+            <button class="btn btn-primary" type="submit">Save guardrail</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title">Stream owner</h2></div>
+        <div class="table-responsive">
+          <table class="seats table table-vcenter card-table">
+            <thead>
+              <tr><th>Person</th><th>Seat</th></tr>
+            </thead>
+            <tbody>
+              {% for assignment in assignments %}
+                <tr>
+                  <td>{{ assignment.name }}</td>
+                  <td><span class="badge bg-blue-lt">{{ assignment.label }}: {{ assignment.name }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title">Workshop</h2></div>
+        <div class="card-body">
+          {% for workshop in workshops %}
+            <article class="workshop mb-3">
+              <div class="alert alert-primary" role="status">
+                <div class="alert-title">Recommendation</div>
+                <p class="recommendation mb-0">{{ workshop.recommendation }}</p>
+              </div>
+              <ul class="list-unstyled mb-2">
+                {% for person in workshop.participants %}
+                  <li class="participant">{{ person.name }}</li>
+                {% endfor %}
+              </ul>
+              <ul class="list-unstyled">
+                {% for allocation in workshop.allocations %}
+                  <li class="allocation">{{ allocation.name }} {{ allocation.amount }}</li>
+                {% endfor %}
+              </ul>
+            </article>
+          {% endfor %}
+          <form method="post" action="/workshops">
+            <input type="hidden" name="value_stream_id" value="{{ stream.id }}">
+            <fieldset class="checks">
+              <legend>Participants</legend>
+              {% for person in people %}
+                <label class="form-check">
+                  <input class="form-check-input" type="checkbox" name="person_id" value="{{ person.id }}">
+                  <span class="form-check-label">{{ person.name }}</span>
+                </label>
+              {% endfor %}
+            </fieldset>
+            <fieldset>
+              <legend>Allocations</legend>
+              {% for initiative in initiatives %}
+                <label class="form-label">{{ initiative.name }}
+                  <input type="hidden" name="initiative_id" value="{{ initiative.id }}">
+                  <input class="form-control" name="amount" inputmode="numeric">
+                </label>
+              {% endfor %}
+            </fieldset>
+            <label class="form-label">Recommendation <input class="form-control" name="recommendation"></label>
+            <button class="btn btn-primary" type="submit">Save workshop</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Name</h2></div>
+        <div class="card-body">
+          <form method="post" action="/value-streams/{{ stream.id }}">
+            <label class="form-label">Name <input class="form-control" name="name" value="{{ stream.name }}"></label>
+            <button class="btn btn-outline-secondary" type="submit">Save value stream</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
 {% endblock %}

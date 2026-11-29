@@ -1,15 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"{% if nav_tree is defined %} data-bs-navbar-position="vertical"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AgilePulse</title>
+  <link rel="stylesheet" href="/static/tabler.min.css">
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/htmx.min.js"></script>
+  <script src="/static/tabler.min.js"></script>
   <script defer src="/static/alpine.min.js"></script>
   <script>
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-bs-theme", theme);
       document.querySelectorAll(".theme-toggle").forEach(function (button) {
         var dark = theme === "dark";
         button.textContent = dark ? "Light mode" : "Dark mode";
@@ -17,9 +20,20 @@
       });
     }
     function toggleTheme() {
-      var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      var next = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
       try { localStorage.setItem("theme", next); } catch (error) {}
       applyTheme(next);
+    }
+    function applySidebar(state) {
+      var folded = state === "folded";
+      document.documentElement.setAttribute("data-bs-sidebar", folded ? "folded" : "expanded");
+      var aside = document.querySelector(".navbar-vertical");
+      if (aside) aside.classList.toggle("navbar-folded", folded);
+    }
+    function toggleSidebar() {
+      var next = document.documentElement.getAttribute("data-bs-sidebar") === "folded" ? "expanded" : "folded";
+      try { localStorage.setItem("sidebar", next); } catch (error) {}
+      applySidebar(next);
     }
     (function () {
       var stored = null;
@@ -28,29 +42,60 @@
         ? stored
         : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
       document.documentElement.setAttribute("data-theme", theme);
-      document.addEventListener("DOMContentLoaded", function () { applyTheme(theme); });
+      document.documentElement.setAttribute("data-bs-theme", theme);
+      var sidebar = null;
+      try { sidebar = localStorage.getItem("sidebar"); } catch (error) {}
+      if (sidebar === "folded" || sidebar === "expanded") {
+        document.documentElement.setAttribute("data-bs-sidebar", sidebar);
+      }
+      document.addEventListener("DOMContentLoaded", function () {
+        applyTheme(theme);
+        if (sidebar === "folded" || sidebar === "expanded") applySidebar(sidebar);
+      });
     })();
   </script>
 </head>
-<body class="{% if nav_tree is defined %}app{% else %}gate{% endif %}">
-  <header class="site-header">
-    <a class="site-logo-link" href="/">
-      <img class="site-mark site-logo-light" src="/static/logos/mark.png" alt="">
-      <img class="site-mark site-logo-dark" src="/static/logos/mark-dark.png" alt="">
-      <span class="site-name">AgilePulse</span>
-    </a>
-    <p class="site-tagline">The AI-powered Scaled Agile framework for PI planning, value streams, and cross-company team alignment.</p>
-  </header>
-  <div class="page">
-    {% if nav_tree is defined %}
+<body>
+  {% if nav_tree is defined %}
+    <div class="page">
       {% include "sidebar.html" %}
-    {% endif %}
-    <div class="content">
-      {% if nav_tree is not defined %}
+      <div class="page-wrapper">
+        <header class="navbar navbar-expand-md d-print-none border-bottom">
+          <div class="container-fluid">
+            <button class="btn btn-ghost-secondary" type="button" onclick="toggleSidebar()" aria-label="Collapse sidebar">Menu</button>
+            <div class="d-flex flex-grow-1 align-items-center gap-2 ms-2">
+              {% block toolbar %}{% endblock %}
+            </div>
+            {% include "theme_toggle.html" %}
+          </div>
+        </header>
+        <div class="page-body">
+          <div class="container-fluid">
+  {% else %}
+    <div class="page page-center">
+      <div class="container container-tight py-4">
+        <div class="text-center mb-3">
+          <a class="site-logo-link" href="/">
+            <img class="site-mark site-logo-light" src="/static/logos/mark.png" alt="">
+            <img class="site-mark site-logo-dark" src="/static/logos/mark-dark.png" alt="">
+            <span class="site-name">AgilePulse</span>
+          </a>
+        </div>
         {% include "theme_toggle.html" %}
-      {% endif %}
-      {% block body %}{% endblock %}
+        <div class="card card-md">
+          <div class="card-body">
+  {% endif %}
+            {% block body %}{% endblock %}
+  {% if nav_tree is defined %}
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
+  {% else %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 </body>
 </html>
