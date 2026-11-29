@@ -5,3 +5,5 @@ __pycache__/
 *.egg-info/
 data/
 run.log
+planning/
+how_to_create_data.md
