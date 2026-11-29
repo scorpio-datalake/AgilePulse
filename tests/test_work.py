@@ -255,7 +255,7 @@ def test_work_model_links_and_estimates(tmp_path: Path):
         assert "Show the next bin" in feature.text
         assert "New story" in feature.text
         assert f'href="/initiatives/{initiative_id}"' in feature.text
-        aisle_id = feature.text.split(">Aisle map<", 1)[0].rsplit('value="', 1)[-1].split('"', 1)[0]
+        aisle_id = feature.text.split(">Aisle map</option>", 1)[0].rsplit('value="', 1)[-1].split('"', 1)[0]
         moved = client.post(
             f"/stories/{story_id}/feature",
             data={"feature_id": aisle_id},

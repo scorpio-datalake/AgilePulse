@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
-from fastapi import Depends, FastAPI, Form, Request
+from fastapi import Depends, FastAPI, Form, Query, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.db import ADMIN_PASSWORD, ADMIN_USERNAME, migrate
 from app.landing import home_context
-from app.navigation import shell
+from app.navigation import search_records, shell
 from app.organization import register_organization
 from app.work import register_work
 from app.passwords import verify_password
@@ -64,6 +64,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 **shell(store, user["organization_id"], "home", user_id=user["id"]),
             },
         )
+
+    @app.get("/search")
+    def search_page(
+        request: Request,
+        store: Annotated[Database, Depends(get_store)],
+        q: Annotated[str, Query()] = "",
+    ):
+        user = _current_user(request, store)
+        if user is None:
+            return RedirectResponse("/sign-in", status_code=303)
+        context = shell(store, user["organization_id"], None, user_id=user["id"])
+        context["search_query"] = q
+        context["results"] = search_records(store, user["organization_id"], user["id"], q)
+        context["search_prompt"] = not q.strip()
+        return templates.TemplateResponse(request, "search.html", context)
 
     @app.get("/sign-in")
     def sign_in_page(

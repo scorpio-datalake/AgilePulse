@@ -34,7 +34,7 @@ def register_reviews(app: FastAPI, templates: Jinja2Templates, signed_in_user, s
         if blocked is not None:
             return _refused(request, templates, store, signed_in, blocked)
         crumbs = group_breadcrumb(store, signed_in["organization_id"], group)
-        crumbs[-1] = {"name": group["name"], "href": f"/delivery-groups/{group_id}"}
+        crumbs[-1] = {**crumbs[-1], "href": f"/delivery-groups/{group_id}"}
         crumbs.append({"name": "Evidence reviews", "href": None})
         today = date.today().isoformat()
         iterations = [
@@ -64,7 +64,7 @@ def register_reviews(app: FastAPI, templates: Jinja2Templates, signed_in_user, s
             return _refused(request, templates, store, signed_in, blocked)
         group = store.get_delivery_group(organization_id, review["delivery_group_id"])
         crumbs = group_breadcrumb(store, organization_id, group)
-        crumbs[-1] = {"name": group["name"], "href": f"/delivery-groups/{group['id']}"}
+        crumbs[-1] = {**crumbs[-1], "href": f"/delivery-groups/{group['id']}"}
         crumbs.append({"name": "Evidence review", "href": None})
         facilitator = None
         if review["facilitator_person_id"] is not None:

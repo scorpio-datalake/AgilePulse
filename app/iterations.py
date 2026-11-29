@@ -150,8 +150,8 @@ def register_iterations(
 
     def crumbs(store, organization_id, iteration, team):
         trail = team_breadcrumb(store, organization_id, team)
-        trail[-1] = {"name": team["name"], "href": f"/teams/{team['id']}"}
-        trail.append({"name": iteration["name"], "href": None})
+        trail[-1] = {**trail[-1], "href": f"/teams/{team['id']}"}
+        trail.append({"name": iteration["name"], "href": None, "kind": "Iteration"})
         return trail
 
     def iteration_page(request, store, signed_in, iteration_id: int, error, status_code=200):

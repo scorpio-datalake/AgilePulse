@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block body %}
+  <header class="record-header">
+    <p class="record-type">Search</p>
+    <h1 class="mb-0">Search</h1>
+  </header>
+  {% if search_prompt %}
+    <p>Type a name.</p>
+  {% elif results %}
+    <ul class="search-results story-list">
+      {% for row in results %}
+        <li>
+          <a href="{{ row.href }}">{{ row.name }}</a>
+          <span class="nav-record-kind">{{ row.kind }}</span>
+          {% if row.parent %}<span>{{ row.parent }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No records match.</p>
+  {% endif %}
+{% endblock %}

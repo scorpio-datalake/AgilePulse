@@ -5,5 +5,6 @@
     {% else %}
       <span>{{ item.name }}</span>
     {% endif %}
+    {% if item.kind %}<span class="crumb-kind">{{ item.kind }}</span>{% endif %}
   {% endfor %}
 </nav>

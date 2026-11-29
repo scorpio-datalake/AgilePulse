@@ -94,8 +94,8 @@ def register_cycles(
     def breadcrumb(store, organization_id, cycle):
         group = store.get_delivery_group(organization_id, cycle["delivery_group_id"])
         crumbs = group_breadcrumb(store, organization_id, group)
-        crumbs[-1] = {"name": group["name"], "href": f"/delivery-groups/{group['id']}"}
-        crumbs.append({"name": cycle["name"], "href": None})
+        crumbs[-1] = {**crumbs[-1], "href": f"/delivery-groups/{group['id']}"}
+        crumbs.append({"name": cycle["name"], "href": None, "kind": "Planning cycle"})
         return crumbs
 
     def cycle_page(request, store, signed_in, cycle_id: int, error, status_code=200):

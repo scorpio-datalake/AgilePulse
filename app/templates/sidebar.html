@@ -3,19 +3,45 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Toggle sidebar">
       <span class="navbar-toggler-icon"></span>
     </button>
-    <h1 class="navbar-brand">
-      <a href="/">
-        <img class="site-mark site-logo-light" src="/static/logos/mark.png" alt="">
-        <img class="site-mark site-logo-dark" src="/static/logos/mark-dark.png" alt="">
-        <span class="site-name">AgilePulse</span>
-      </a>
-    </h1>
+    <div class="sidebar-heading">
+      <h1 class="navbar-brand">
+        <a href="/">
+          <img class="site-mark site-logo-light" src="/static/logos/mark.png" alt="">
+          <img class="site-mark site-logo-dark" src="/static/logos/mark-dark.png" alt="">
+          <span class="site-name">AgilePulse</span>
+        </a>
+      </h1>
+      <button class="sidebar-collapse btn btn-ghost-secondary" type="button" onclick="toggleSidebar()" data-collapse-label="Collapse" data-expand-label="›" aria-label="Collapse sidebar">Collapse</button>
+    </div>
     <div class="collapse navbar-collapse" id="sidebar-menu">
       <nav class="sidebar" aria-label="Sidebar">
         <p class="nav-kind">Workspace</p>
         <div class="nav-places">
           <a href="/"{% if nav_current == "home" %} aria-current="page"{% endif %}>Home</a>
         </div>
+        <p class="nav-kind">Work</p>
+        {% if nav_work %}
+          <ul>
+            {% for initiative in nav_work %}
+              <li>
+                <a href="/initiatives/{{ initiative.id }}"{% if nav_current == "initiative" and nav_current_id == initiative.id %} aria-current="page"{% endif %}>{{ initiative.name }}</a>
+                <span class="nav-record-kind">Initiative</span>
+                {% if initiative.features %}
+                  <ul>
+                    {% for feature in initiative.features %}
+                      <li>
+                        <a href="/features/{{ feature.id }}"{% if nav_current == "feature" and nav_current_id == feature.id %} aria-current="page"{% endif %}>{{ feature.name }}</a>
+                        <span class="nav-record-kind">Feature</span>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="nav-hint">Features open on an initiative</p>
+        {% endif %}
         <p class="nav-kind">Portfolio</p>
         <p class="nav-hint">Value streams</p>
         {% if nav_tree %}
@@ -23,21 +49,25 @@
             {% for portfolio in nav_tree %}
               <li>
                 <a href="/portfolios/{{ portfolio.id }}"{% if nav_current == "portfolio" and nav_current_id == portfolio.id %} aria-current="page"{% endif %}>{{ portfolio.name }}</a>
+                <span class="nav-record-kind">Portfolio</span>
                 {% if portfolio.streams %}
                   <ul>
                     {% for stream in portfolio.streams %}
                       <li>
                         <a href="/value-streams/{{ stream.id }}"{% if nav_current == "value_stream" and nav_current_id == stream.id %} aria-current="page"{% endif %}>{{ stream.name }}</a>
+                        <span class="nav-record-kind">Value stream</span>
                         {% if stream.groups %}
                           <ul>
                             {% for group in stream.groups %}
                               <li>
                                 <a href="/delivery-groups/{{ group.id }}"{% if nav_current == "delivery_group" and nav_current_id == group.id %} aria-current="page"{% endif %}>{{ group.name }}</a>
+                                <span class="nav-record-kind">Delivery group</span>
                                 {% if group.teams %}
                                   <ul>
                                     {% for team in group.teams %}
                                       <li>
                                         <a href="/teams/{{ team.id }}"{% if nav_current == "team" and nav_current_id == team.id %} aria-current="page"{% endif %}>{{ team.name }}</a>
+                                        <span class="nav-record-kind">Team</span>
                                       </li>
                                     {% endfor %}
                                   </ul>
@@ -60,6 +90,7 @@
             {% for cycle in nav_cycles %}
               <li>
                 <a href="/cycles/{{ cycle.id }}">{{ cycle.name }}</a>
+                <span class="nav-record-kind">Planning cycle</span>
               </li>
             {% endfor %}
           </ul>
@@ -72,6 +103,7 @@
             {% for sprint in nav_sprints %}
               <li>
                 <a href="/iterations/{{ sprint.id }}">{{ sprint.name }}</a>
+                <span class="nav-record-kind">Iteration</span>
                 {% if sprint.past %}<span class="count">{{ sprint.velocity }}</span>{% endif %}
               </li>
             {% endfor %}
@@ -89,4 +121,5 @@
       </nav>
     </div>
   </div>
+  <button class="sidebar-resize" type="button" aria-label="Resize sidebar"></button>
 </aside>

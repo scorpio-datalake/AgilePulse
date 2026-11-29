@@ -340,7 +340,7 @@ def _wip_breach(store, team: dict):
 
 def _crumbs(store, signed_in, group, cycle_name):
     crumbs = group_breadcrumb(store, signed_in["organization_id"], group)
-    crumbs[-1] = {"name": group["name"], "href": f"/delivery-groups/{group['id']}"}
+    crumbs[-1] = {**crumbs[-1], "href": f"/delivery-groups/{group['id']}"}
     crumbs.append({"name": cycle_name, "href": None})
     crumbs.append({"name": "Planning assistant", "href": None})
     return crumbs

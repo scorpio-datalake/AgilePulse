@@ -24,16 +24,82 @@
       try { localStorage.setItem("theme", next); } catch (error) {}
       applyTheme(next);
     }
+    var sidebarMin = 200;
+    var sidebarMax = 480;
+    function storedSidebarWidth() {
+      var stored = null;
+      try { stored = localStorage.getItem("sidebarWidth"); } catch (error) {}
+      var width = parseInt(stored, 10);
+      if (!width || width < sidebarMin || width > sidebarMax) return null;
+      return width;
+    }
+    function applySidebarWidth(width) {
+      if (!width) {
+        document.documentElement.style.removeProperty("--tblr-sidebar-width");
+        return;
+      }
+      document.documentElement.style.setProperty("--tblr-sidebar-width", width + "px");
+    }
     function applySidebar(state) {
       var folded = state === "folded";
       document.documentElement.setAttribute("data-bs-sidebar", folded ? "folded" : "expanded");
       var aside = document.querySelector(".navbar-vertical");
       if (aside) aside.classList.toggle("navbar-folded", folded);
+      document.querySelectorAll(".sidebar-collapse").forEach(function (button) {
+        var label = folded ? button.getAttribute("data-expand-label") : button.getAttribute("data-collapse-label");
+        button.textContent = label;
+        button.setAttribute("aria-pressed", folded ? "true" : "false");
+        button.setAttribute("aria-label", folded ? "Expand sidebar" : "Collapse sidebar");
+      });
+      if (folded) {
+        document.documentElement.style.setProperty("--tblr-sidebar-width", "4rem");
+      } else {
+        applySidebarWidth(storedSidebarWidth());
+      }
     }
     function toggleSidebar() {
       var next = document.documentElement.getAttribute("data-bs-sidebar") === "folded" ? "expanded" : "folded";
       try { localStorage.setItem("sidebar", next); } catch (error) {}
       applySidebar(next);
+    }
+    function rememberSidebarWidth(width) {
+      applySidebarWidth(width);
+      try { localStorage.setItem("sidebarWidth", String(width)); } catch (error) {}
+    }
+    function bindSidebarResize() {
+      var handle = document.querySelector(".sidebar-resize");
+      var aside = document.querySelector(".navbar-vertical");
+      if (!handle || !aside) return;
+      function clamp(width) {
+        return Math.round(Math.min(sidebarMax, Math.max(sidebarMin, width)));
+      }
+      handle.addEventListener("pointerdown", function (event) {
+        if (document.documentElement.getAttribute("data-bs-sidebar") === "folded") return;
+        event.preventDefault();
+        handle.setPointerCapture(event.pointerId);
+        document.documentElement.classList.add("sidebar-resizing");
+        function move(moveEvent) {
+          var left = aside.getBoundingClientRect().left;
+          rememberSidebarWidth(clamp(moveEvent.clientX - left));
+        }
+        function stop() {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", stop);
+          handle.removeEventListener("pointercancel", stop);
+          document.documentElement.classList.remove("sidebar-resizing");
+        }
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", stop);
+        handle.addEventListener("pointercancel", stop);
+      });
+      handle.addEventListener("keydown", function (event) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        if (document.documentElement.getAttribute("data-bs-sidebar") === "folded") return;
+        event.preventDefault();
+        var current = storedSidebarWidth() || aside.getBoundingClientRect().width;
+        var step = event.key === "ArrowRight" ? 16 : -16;
+        rememberSidebarWidth(clamp(current + step));
+      });
     }
     (function () {
       var stored = null;
@@ -45,12 +111,16 @@
       document.documentElement.setAttribute("data-bs-theme", theme);
       var sidebar = null;
       try { sidebar = localStorage.getItem("sidebar"); } catch (error) {}
-      if (sidebar === "folded" || sidebar === "expanded") {
-        document.documentElement.setAttribute("data-bs-sidebar", sidebar);
+      if (sidebar === "folded") {
+        document.documentElement.setAttribute("data-bs-sidebar", "folded");
+        document.documentElement.style.setProperty("--tblr-sidebar-width", "4rem");
+      } else if (storedSidebarWidth()) {
+        applySidebarWidth(storedSidebarWidth());
       }
       document.addEventListener("DOMContentLoaded", function () {
         applyTheme(theme);
-        if (sidebar === "folded" || sidebar === "expanded") applySidebar(sidebar);
+        applySidebar(sidebar === "folded" ? "folded" : "expanded");
+        bindSidebarResize();
       });
     })();
   </script>
@@ -62,7 +132,12 @@
       <div class="page-wrapper">
         <header class="navbar navbar-expand-md d-print-none border-bottom">
           <div class="container-fluid">
-            <button class="btn btn-ghost-secondary" type="button" onclick="toggleSidebar()" aria-label="Collapse sidebar">Menu</button>
+            <button class="sidebar-collapse btn btn-ghost-secondary" type="button" onclick="toggleSidebar()" data-collapse-label="Collapse" data-expand-label="Expand" aria-label="Collapse sidebar">Collapse</button>
+            <form class="nav-search" method="get" action="/search">
+              <label class="visually-hidden" for="nav-search">Search</label>
+              <input id="nav-search" class="form-control" type="search" name="q" placeholder="Search" value="{{ search_query }}">
+              <button class="btn btn-outline-primary" type="submit">Search</button>
+            </form>
             <div class="d-flex flex-grow-1 align-items-center gap-2 ms-2">
               {% block toolbar %}{% endblock %}
             </div>

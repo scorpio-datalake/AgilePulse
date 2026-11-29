@@ -20,6 +20,25 @@
     <p class="error alert alert-danger">{{ error }}</p>
   {% endif %}
 
+  {% if nav_work %}
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="card-title">Work</h2></div>
+      <div class="card-body">
+        {% for initiative in nav_work %}
+          <h3 class="card-title">{{ initiative.name }} <span class="nav-record-kind">Initiative</span></h3>
+          <ul class="story-list">
+            {% for feature in initiative.features %}
+              <li>
+                <a href="/features/{{ feature.id }}">{{ feature.name }}</a>
+                <span class="nav-record-kind">Feature</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
   {% if landing == "admin" %}
     <div class="row row-cards">
       <div class="col-lg-7">
